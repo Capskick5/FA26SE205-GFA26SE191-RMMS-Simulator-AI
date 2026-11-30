@@ -18,6 +18,7 @@ import math
 import os
 import queue
 import sys
+import time
 from datetime import datetime, timezone
 
 from controller import Robot
@@ -303,7 +304,12 @@ class RmmsRobot:
         self.error = None                  # sự cố đang có, vd "BATTERY_CRITICAL" (status = ERROR)
         self.before_error = None           # trạng thái trước sự cố, để RECOVER chạy tiếp
         self.low_warned = False            # đã báo pin yếu chưa (báo 1 lần)
+        self.synced = False                # chưa nhận trạng thái đầu (INIT) từ backend, xem contracts/mqtt.md mục 2c
+        self.sent_status = None            # trạng thái của tin state gần nhất
         self.done_cmds = set()             # commandId đã làm (backend có thể gửi trùng)
+
+    def event(self, payload):
+        self.radio.send_event({"orderId": self.order_id, **payload})
 
     # ---- cảm biến ngăn hàng ------------------------------------------------
     def read_slots(self):
@@ -318,7 +324,7 @@ class RmmsRobot:
                 self.slot_votes[i] = 0
                 print(f"[{self.rid}] CẢM BIẾN ngăn {i}: {'TRỐNG → CÓ HÀNG' if full else 'CÓ HÀNG → TRỐNG'}"
                       f"  (khoảng cách đo được {self.slot_dist[i]:.2f} m → {v:.2f} m)", flush=True)
-                self.radio.send_event({"type": "SLOT", "slot": i, "occupied": full, "distanceM": round(v, 3),
+                self.event({"type": "SLOT", "slot": i, "occupied": full, "distanceM": round(v, 3),
                                        "taskId": self._slot_task(i)})
                 self.slot_dist[i] = v                  # số đo lúc trạng thái ổn định gần nhất
             self.slot_full[i] = full
@@ -337,7 +343,7 @@ class RmmsRobot:
         timeout = stop.get("timeoutSec") or min(
             TIMEOUT_BY_ITEM.get(str(self.task_item.get(t) or "").split("-")[0], 180) for t in tasks)
         self.wait = {"seq": seq, "load": load, "tasks": tasks, "slots": [self.task_slot[t] for t in tasks],
-                     "phase": "WAITING", "left": float(timeout), "confirmedBy": None,
+                     "phase": "WAITING", "left": float(timeout), "timeout": float(timeout), "confirmedBy": None,
                      "grace": float(stop.get("graceSec") or GRACE_S)}
         return (f"chờ y tá {'ĐẶT hàng vào' if load else 'LẤY hàng ra khỏi'} ngăn "
                 f"{', '.join(map(str, self.wait['slots']))} (hết giờ sau {timeout:.0f} s)")
@@ -353,7 +359,7 @@ class RmmsRobot:
             by = w["confirmedBy"] or "SENSOR"
             print(f"[{self.rid}] {'CẢM BIẾN xác nhận' if by == 'SENSOR' else 'OPERATOR bấm xác nhận'}: "
                   f"đã {'lấy đủ hàng' if w['load'] else 'giao xong, ngăn trống'} → đóng ngăn, đi tiếp", flush=True)
-            self.radio.send_event({"type": "STOP_DONE", "stopSeq": w["seq"], "by": by, "taskIds": w["tasks"],
+            self.event({"type": "STOP_DONE", "stopSeq": w["seq"], "by": by, "taskIds": w["tasks"],
                                    "action": "PICKUP" if w["load"] else "DELIVER"})
             w["phase"], w["left"] = "CLOSING", CLOSE_S
             return False
@@ -364,12 +370,12 @@ class RmmsRobot:
             kind = "PICKUP_SHORT" if w["load"] else "NOT_RECEIVED"
             print(f"[{self.rid}] HẾT GIỜ CHỜ ở điểm {w['seq']}: {kind} {missing} → báo Operator "
                   f"(xác nhận / chờ thêm), im lặng {w['grace']:.0f} s thì tự đi", flush=True)
-            self.radio.send_event({"type": kind, "stopSeq": w["seq"], "taskIds": missing})
+            self.event({"type": kind, "stopSeq": w["seq"], "taskIds": missing})
             w["phase"], w["left"] = "TIMEOUT", w["grace"]
             return False
         kind = "PICKUP_FAILED" if w["load"] else "DELIVERY_FAILED"   # hết cả 2 phút → tự đi, hàng mang về
         print(f"[{self.rid}] Không ai xử lý: {kind} {missing} → tự đi tiếp", flush=True)
-        self.radio.send_event({"type": kind, "stopSeq": w["seq"], "taskIds": missing})
+        self.event({"type": kind, "stopSeq": w["seq"], "taskIds": missing})
         return True
 
     # ---- vị trí ----------------------------------------------------------
@@ -420,13 +426,23 @@ class RmmsRobot:
                 self.status, self.error = "ERROR", "OPERATOR_STOP"
                 self.drive.stop()
                 print(f"[{self.rid}] DỪNG KHẨN theo lệnh Operator", flush=True)
-            self.radio.send_event({"type": "COMMAND_DONE", "command": "STOP", "commandId": cid})
+            self.event({"type": "COMMAND_DONE", "command": "STOP", "commandId": cid})
             return
         if cmd == "RESUME":                             # bỏ dừng khẩn → chạy tiếp lệnh đang dở (không tự nhận lệnh mới)
             if self.error == "OPERATOR_STOP":
                 self.status, self.error = self.before_error or "IDLE", None
                 print(f"[{self.rid}] Hết dừng khẩn → {self.status}", flush=True)
-            self.radio.send_event({"type": "COMMAND_DONE", "command": "RESUME", "commandId": cid})
+            self.event({"type": "COMMAND_DONE", "command": "RESUME", "commandId": cid})
+            return
+        if cmd == "INIT":                               # trạng thái đầu theo database; chỉ nhận một lần, khi chưa làm gì
+            if not self.synced:
+                self.battery = clamp(float(o.get("battery", self.battery)), 0.0, 100.0)
+                if str(o.get("status", "")).upper() == "CHARGING" and self.status == "IDLE":
+                    self.status = "CHARGING"
+                self.synced = True
+                print(f"[{self.rid}] INIT từ backend: pin {self.battery:.0f}%, {self.status}", flush=True)
+                self.send_state()
+            self.event({"type": "COMMAND_DONE", "command": "INIT", "commandId": cid})
             return
         if cmd == "CANCEL":
             self.path, self.i, self.order_id, self.wait = [], 0, None, None
@@ -453,13 +469,14 @@ class RmmsRobot:
             if self.error and self.error != "OPERATOR_STOP":   # dừng khẩn thì phải RESUME, không phải RECOVER
                 print(f"[{self.rid}] ĐÃ XỬ LÝ sự cố {self.error} → pin {max(self.battery, RESCUE_BATTERY):.0f}%, "
                       f"chạy tiếp", flush=True)
-                self.radio.send_event({"type": "RECOVERED", "error": self.error})
+                self.event({"type": "RECOVERED", "error": self.error})
                 self.battery = max(self.battery, RESCUE_BATTERY)
                 self.status, self.error, self.low_warned = self.before_error or "IDLE", None, False
             return
         if cmd == "EXTEND":                             # Operator bấm "Chờ thêm"
             if self.wait and self.wait["phase"] == "TIMEOUT":
                 self.wait["phase"], self.wait["left"] = "WAITING", float(o.get("seconds", 120))
+                self.wait["timeout"] = self.wait["left"]
                 print(f"[{self.rid}] Operator cho chờ thêm {self.wait['left']:.0f} s", flush=True)
             return
         try:
@@ -476,6 +493,7 @@ class RmmsRobot:
         self.task_item = {c["taskId"]: c.get("item") for c in o.get("compartments", []) if c.get("taskId")}
         self.stop_info = {s.get("seq"): s for s in o.get("stops", [])}
         self.status = "MOVING"
+        self.synced = True                             # đã nhận việc thì không nhận INIT nữa
         kind = "path (backend tính đường)" if o.get("path") else "stops (robot tự tìm đường)"
         print(f"[{self.rid}] NHẬN LỆNH {self.order_id} kiểu {kind}: "
               + " → ".join(p[0] + (f"[dừng {p[3]}]" if p[3] is not None else "") for p in path), flush=True)
@@ -508,6 +526,10 @@ class RmmsRobot:
             else:                                        # không có thông tin ngăn → đứng cứng 5 s
                 self.dwell_left -= self.dt
                 go = self.dwell_left <= 0
+                if go:
+                    stop = self.stop_info.get(self.at_stop) or {}
+                    self.event({"type": "STOP_DONE", "stopSeq": self.at_stop, "by": "TIMER",
+                                "taskIds": stop.get("taskIds", []), "action": stop.get("action")})
             if go:
                 self.status, self.at_stop, self.wait = "MOVING", None, None
                 self.i += 1
@@ -538,14 +560,14 @@ class RmmsRobot:
         if working and self.battery <= BATTERY_LOW and not self.low_warned:
             self.low_warned = True
             print(f"[{self.rid}] PIN YẾU {self.battery:.0f}% (≤ {BATTERY_LOW}%)", flush=True)
-            self.radio.send_event({"type": "BATTERY_LOW", "battery": int(self.battery), "orderId": self.order_id})
+            self.event({"type": "BATTERY_LOW", "battery": int(self.battery), "orderId": self.order_id})
         if working and self.battery <= BATTERY_CRITICAL:
             self.before_error, self.status, self.error = self.status, "ERROR", "BATTERY_CRITICAL"
             self.drive.stop()
             cargo = [{"slot": i, "taskId": self._slot_task(i)} for i in sorted(self.slots) if self.slot_full[i]]
             print(f"[{self.rid}] HẾT PIN GIỮA ĐƯỜNG {self.battery:.0f}% tại ({self.x:.1f}, {self.y:.1f}) → dừng, "
                   f"chờ người. Hàng đang chở: {cargo or 'không'}", flush=True)
-            self.radio.send_event({"type": "BATTERY_CRITICAL", "battery": int(self.battery), "orderId": self.order_id,
+            self.event({"type": "BATTERY_CRITICAL", "battery": int(self.battery), "orderId": self.order_id,
                                    "x": round(self.x, 2), "y": round(self.y, 2), "cargo": cargo})
             self.send_state()
             return True
@@ -563,19 +585,22 @@ class RmmsRobot:
             self.go_home()
 
     def send_state(self):
+        self.sent_status = (self.status, self.at_stop)
         nxt = self.path[self.i][0] if self.status in ("MOVING", "RETURNING") and self.i < len(self.path) else None
         self.radio.send_state({
             "robotId": self.rid, "ts": now_iso(), "floor": self.floor,
             "x": round(self.x, 2), "y": round(self.y, 2), "theta": round(self.th, 3),
             "battery": int(round(self.battery)), "speed": round(self.speed_now, 2),
             "status": self.status, "orderId": self.order_id, "nextNodeId": nxt, "atStopSeq": self.at_stop,
+            "atNodeId": self.path[self.i][0] if self.at_stop is not None and self.i < len(self.path) else None,
+            "synced": self.synced,
             "error": self.error,                     # THÊM (24/11): mã sự cố khi status = ERROR, vd BATTERY_CRITICAL
             # THÊM (22/11): trạng thái từng ngăn theo cảm biến + đang chờ gì ở điểm dừng
             "compartments": [{"slot": i, "occupied": self.slot_full[i], "taskId": self._slot_task(i)}
                              for i in sorted(self.slots)],
             "wait": None if not self.wait else {
                 "stopSeq": self.wait["seq"], "expect": "LOAD" if self.wait["load"] else "UNLOAD",
-                "slots": self.wait["slots"], "phase": self.wait["phase"], "leftSec": round(self.wait["left"])},
+                "slots": self.wait["slots"], "phase": self.wait["phase"], "leftSec": round(self.wait["left"]), "timeoutSec": round(self.wait["timeout"])},
         })
 
     def run(self):
@@ -596,8 +621,8 @@ class RmmsRobot:
             if self.wait:                                 # trắng = đang chờ hàng; đỏ = hết giờ chờ
                 led = 4 if self.wait["phase"] == "TIMEOUT" else 5
             self.led.set(led)
-            t = self.robot.getTime()
-            if t >= self.next_state:
+            t = time.monotonic()                          # giờ THẬT: Webots chạy chậm vẫn báo đủ 1 tin/giây
+            if t >= self.next_state or self.sent_status != (self.status, self.at_stop):
                 self.next_state = t + 1.0
                 self.send_state()
 

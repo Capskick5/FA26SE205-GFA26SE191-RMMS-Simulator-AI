@@ -1,4 +1,4 @@
-# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v0.4, 25/11/2026)
+# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v0.5, 30/11/2026)
 
 Robot (Webots hôm nay, robot thật sau này) và Backend chỉ nói chuyện qua Mosquitto bằng các topic dưới đây.
 Hai bên làm đúng file này thì không cần biết code của nhau. **Đổi gì ở đây phải báo cả hai bên.**
@@ -14,11 +14,15 @@ lệnh giả lập `FAULT` (chỉ để test/demo). **Lưu ý backend (Hải, 23
 (payload `{commandId, command, issuedAt}`). Robot trả event `COMMAND_DONE` có `commandId`; `commandId` trùng thì bỏ qua
 (outbox gửi "ít nhất 1 lần"). STOP → `status: ERROR`, `error: OPERATOR_STOP`, giữ lệnh đang dở; RESUME → chạy tiếp lệnh đó.
 
+**v0.5 (30/11):** lệnh `INIT` và trường `state.synced` (trạng thái đầu, mục 2c); `state.atNodeId`, `wait.timeoutSec`;
+mọi `event` có `orderId`; điểm dừng không có ngăn cũng gửi `STOP_DONE` (`by: TIMER`); `state` gửi theo giờ thật và gửi
+ngay khi đổi trạng thái. Backend đã nghe `event` và `connection` (mục 2d, 3).
+
 | Topic | Chiều | Khi nào | QoS / retain |
 |---|---|---|---|
 | `rmms/v1/{robotId}/order` | Backend → Robot | khi giao chuyến, huỷ, xác nhận, chờ thêm | 1 / không |
-| `rmms/v1/{robotId}/command` | Backend → Robot | Operator bấm dừng khẩn / cho chạy lại (`STOP`, `RESUME`) | 1 / không |
-| `rmms/v1/{robotId}/state` | Robot → Backend | mỗi 1 giây | 0 / không |
+| `rmms/v1/{robotId}/command` | Backend → Robot | Operator bấm dừng khẩn / cho chạy lại (`STOP`, `RESUME`); trạng thái đầu (`INIT`) | 1 / không |
+| `rmms/v1/{robotId}/state` | Robot → Backend | mỗi 1 giây (giờ thật) và ngay khi đổi trạng thái | 0 / không |
 | `rmms/v1/{robotId}/event` | Robot → Backend | khi có chuyện xảy ra một lần (cảm biến ngăn đổi, hết giờ chờ...) | 1 / không |
 | `rmms/v1/{robotId}/connection` | Robot → Backend | khi kết nối; mất điện thì Mosquitto tự gửi (last will) | 1 / **có** |
 
@@ -100,24 +104,50 @@ trống — nay là do **cảm biến đo thật**, không còn là đoán theo 
   "x": 19.4, "y": 22.0, "theta": 0.0,
   "battery": 82, "speed": 0.95,
   "status": "MOVING", "orderId": "T-0012",
-  "nextNodeId": "J:F2-WARD-A", "atStopSeq": null,
+  "nextNodeId": "J:F2-WARD-A", "atStopSeq": null, "atNodeId": null, "synced": true, "error": null,
   "compartments": [ { "slot": 1, "occupied": true, "taskId": "NV-0101" }, { "slot": 2, "occupied": false, "taskId": null } ],
   "wait": null
 }
 ```
-Khi đang chờ ở điểm dừng: `"wait": { "stopSeq": 1, "expect": "LOAD", "slots": [1], "phase": "WAITING", "leftSec": 172 }`
+Khi đang chờ ở điểm dừng: `"wait": { "stopSeq": 1, "expect": "LOAD", "slots": [1], "phase": "WAITING", "leftSec": 172, "timeoutSec": 180 }`
 (`expect`: `LOAD` chờ đặt hàng vào / `UNLOAD` chờ lấy hàng ra; `phase`: `WAITING` → `TIMEOUT` → `CLOSING`).
 
 | Trường | Ý nghĩa |
 |---|---|
 | `status` | `IDLE` rảnh · `MOVING` đang đi · `AT_STOP` đang ở điểm dừng · `RETURNING` đang về trạm · `CHARGING` đang sạc · `ERROR` lỗi |
 | `atStopSeq` | đang đứng ở điểm dừng số mấy (khi `AT_STOP`), còn lại `null` |
+| `atNodeId` | mã điểm đang dừng (khi `AT_STOP`), còn lại `null` |
+| `synced` | `false` = vừa khởi động, chưa có trạng thái đầu (mục 2c); robot không gửi trường này được coi là `true` |
 | `error` | mã sự cố khi `status = ERROR` (vd `BATTERY_CRITICAL`), còn lại `null` |
 | `theta` | hướng mặt robot (radian): 0 = đông, π/2 = bắc |
 | `battery` | % pin (số nguyên) |
 
-Gợi ý phía backend: lưu `x, y, battery, speed` vào `TelemetrySnapshot`, cập nhật `Robot.CurrentX/CurrentY/Battery/LastHeartbeatAt`.
+Backend giữ tin mới nhất trong bộ nhớ và đẩy SignalR ngay. Database: một dòng `TelemetrySnapshots` khi `status` đổi, tối đa
+một dòng mỗi 30 giây mỗi robot, giữ 7 ngày; bảng `Robots` ghi khi đổi trạng thái hoặc kết nối, còn lại tối đa 30 giây một lần.
+Heartbeat tính theo giờ backend **nhận** tin. Tin có `ts` cũ hơn tin trước thì bỏ.
 **Quá 5 giây không nhận được `state` → coi robot mất kết nối** (NFR).
+
+**Toạ độ trên web:** `x_px = x × 10`, `y_px = (chiều cao bản đồ − y) × 10` (F2: cao 44 m). Ví dụ `F2-PHARM` (11,0; 25,8) → (110; 182).
+Chỉ backend đổi; robot luôn dùng mét.
+
+## 2c. Trạng thái đầu giữa database và robot
+
+1. Robot (simulator) khởi động thì gửi `state` với `synced: false`. Pin và `status` trong tin này là giá trị mặc định: backend
+   **không** dùng và không ghi; vị trí và heartbeat vẫn dùng.
+2. Backend thấy `synced: false` thì gửi trên topic `command`, lặp lại sau 5 giây nếu robot chưa nhận:
+
+   ```json
+   { "commandId": "uuid", "command": "INIT", "issuedAt": "2026-11-30T03:00:00Z", "battery": 86, "status": "IDLE" }
+   ```
+
+   `battery` là pin trong database; `status` là `CHARGING` nếu database ghi CHARGING, còn lại `IDLE`.
+3. Robot nhận `INIT` **một lần** mỗi lần khởi động và chỉ khi chưa nhận `order`; sau đó gửi `synced: true` và `COMMAND_DONE`.
+   `INIT` tới muộn thì không đổi gì, chỉ trả `COMMAND_DONE`. Nhận `order` trước thì robot tự thành `synced: true`.
+4. Từ lúc `synced: true`, **robot là chuẩn** cho vị trí, pin, trạng thái đang làm và cảm biến ngăn. **Database là chuẩn** cho
+   chuyến, nhiệm vụ, tạm ngưng và bảo trì.
+5. Backend khởi động lại khi robot đang chạy: robot vẫn `synced: true` nên không có `INIT`, pin không bị đặt lại.
+6. Database còn chuyến đang chạy mà robot vừa khởi động (không có lệnh): backend **không** tự gửi lại `order` và không tự huỷ.
+   Robot hiện "Chuyến … chưa chạy trên robot", `status` giữ `ON_TRIP` để không bị giao việc mới; người dùng xử lý.
 
 ## 2b. `event` — chuyện xảy ra một lần
 
@@ -127,14 +157,31 @@ Gợi ý phía backend: lưu `x, y, battery, speed` vào `TelemetrySnapshot`, c�
 
 | `type` | Thêm trường | Nghĩa |
 |---|---|---|
+| *(mọi loại)* | `orderId` | chuyến đang làm, `null` nếu không có |
 | `SLOT` | `slot, occupied, distanceM, taskId` | cảm biến ngăn đổi trạng thái (đã chống nhiễu) |
-| `STOP_DONE` | `stopSeq, by (SENSOR/OPERATOR), action, taskIds` | xong điểm dừng, robot sắp đi |
+| `STOP_DONE` | `stopSeq, by (SENSOR/OPERATOR/TIMER), action, taskIds` | xong điểm dừng, robot sắp đi |
 | `PICKUP_SHORT` / `NOT_RECEIVED` | `stopSeq, taskIds` | hết giờ chờ → hiện cảnh báo cho Operator |
 | `PICKUP_FAILED` / `DELIVERY_FAILED` | `stopSeq, taskIds` | Operator không xử lý → robot tự đi tiếp |
 | `BATTERY_LOW` | `battery, orderId` | pin ≤ 15% khi đang làm việc |
 | `BATTERY_CRITICAL` | `battery, orderId, x, y, cargo[{slot, taskId}]` | pin ≤ 10% → robot dừng tại chỗ chờ người |
 | `RECOVERED` | `error` | người đã xử lý (lệnh `RECOVER`), robot chạy tiếp |
-| `COMMAND_DONE` | `command, commandId` | robot đã làm lệnh `STOP`/`RESUME` (backend đánh dấu outbox đã giao) |
+| `COMMAND_DONE` | `command, commandId` | robot đã làm lệnh `STOP`/`RESUME`/`INIT` (backend đánh dấu outbox đã giao) |
+
+## 2d. Backend xử lý sự kiện
+
+`orderId` phải là chuyến đang chạy của đúng robot; lệnh gửi tay (không có chuyến) chỉ cập nhật ngăn.
+
+| Nhận | Backend làm |
+|---|---|
+| `state` chuyển sang `AT_STOP` | ARRIVED: điểm dừng đã tới, chuyến bắt đầu |
+| `SLOT` | ghi `RobotCompartments`; ngăn trống tại đúng điểm giao → nhiệm vụ COMPLETED |
+| `STOP_DONE` ở điểm lấy | nhiệm vụ IN_PROGRESS, điểm dừng DONE |
+| `STOP_DONE` ở điểm giao | nhiệm vụ COMPLETED, điểm dừng DONE; nếu `by: OPERATOR` thì ngăn còn hàng tính là DELIVERY_FAILED |
+| `PICKUP_FAILED`, `DELIVERY_FAILED` | các nhiệm vụ trong `taskIds` DELIVERY_FAILED, điểm dừng DONE, ghi nhật ký |
+| `PICKUP_SHORT`, `NOT_RECEIVED`, `BATTERY_*`, `RECOVERED` | ghi nhật ký, đẩy `event.logged` (chưa tạo sự cố) |
+| `state` từ `RETURNING` sang `IDLE`/`CHARGING` | chuyến COMPLETED nếu mọi điểm dừng đã xong |
+
+Backend giữ phiên MQTT 1 giờ nên không mất `event` khi khởi động lại. Sự kiện lặp không đổi gì thêm.
 
 ## 3. `connection`
 
@@ -142,6 +189,8 @@ Gợi ý phía backend: lưu `x, y, battery, speed` vào `TelemetrySnapshot`, c�
 { "robotId": "MED-01", "connection": "ONLINE", "ts": "2026-11-21T03:10:00Z" }
 ```
 Retain = có, nên backend khởi động sau vẫn biết ngay robot nào đang online. Robot mất điện đột ngột → Mosquitto tự gửi `"connection": "OFFLINE"`.
+
+Backend: `OFFLINE` → robot mất kết nối ngay; `ONLINE` một mình chưa đủ, robot chỉ được coi là kết nối từ tin `state` kế tiếp.
 
 ## 4. Còn phải chốt với backend
 
