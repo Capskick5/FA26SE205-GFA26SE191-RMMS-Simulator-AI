@@ -55,6 +55,9 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
 - `path`: **ĐỀ XUẤT THÊM** — mọi điểm robot đi qua theo đường Dijkstra backend tính; điểm dừng có `stopSeq` khớp `stops.seq`.
   Robot Webots hiện đọc được cả lệnh **không có** `path` (khi đó robot tạm tự tìm đường trên bản đồ).
 
+- `stops[].action`: `PICKUP` lấy, `DELIVER` giao, `ROUTE_POINT` điểm tuyến. Backend gửi `DELIVER`; `DROP` là tên cũ (tên trong
+  database), hai bên vẫn nhận nếu gặp và hiểu là `DELIVER`. Robot coi mọi giá trị không bắt đầu bằng `PICK` là không phải điểm lấy.
+  `RETURN`: chưa dùng (Giai đoạn 6).
 - `stops[].timeoutSec` (tuỳ chọn): chờ cảm biến tối đa bao lâu ở điểm này. Bỏ trống → theo loại hàng
   (mã bắt đầu `TH` thuốc 180 s, `VT` vật tư 300 s, `MAU` mẫu 120 s — Prototype v8.2).
 - `stops[].graceSec` (tuỳ chọn): hết giờ rồi, chờ Operator thêm bao lâu trước khi robot tự đi (mặc định 120 s).
@@ -165,7 +168,7 @@ Chỉ backend đổi; robot luôn dùng mét.
 | `BATTERY_LOW` | `battery, orderId` | pin ≤ 15% khi đang làm việc |
 | `BATTERY_CRITICAL` | `battery, orderId, x, y, cargo[{slot, taskId}]` | pin ≤ 10% → robot dừng tại chỗ chờ người |
 | `RECOVERED` | `error` | người đã xử lý (lệnh `RECOVER`), robot chạy tiếp |
-| `COMMAND_DONE` | `command, commandId` | robot đã làm lệnh `STOP`/`RESUME`/`INIT` (backend đánh dấu outbox đã giao) |
+| `COMMAND_DONE` | `command, commandId` | robot đã làm lệnh `STOP`/`RESUME`/`INIT`. Backend hiện **chỉ ghi log**; đánh dấu outbox đã giao: Giai đoạn 6 |
 
 ## 2d. Backend xử lý sự kiện
 
@@ -178,7 +181,8 @@ Chỉ backend đổi; robot luôn dùng mét.
 | `STOP_DONE` ở điểm lấy | nhiệm vụ IN_PROGRESS, điểm dừng DONE |
 | `STOP_DONE` ở điểm giao | nhiệm vụ COMPLETED, điểm dừng DONE; nếu `by: OPERATOR` thì ngăn còn hàng tính là DELIVERY_FAILED |
 | `PICKUP_FAILED`, `DELIVERY_FAILED` | các nhiệm vụ trong `taskIds` DELIVERY_FAILED, điểm dừng DONE, ghi nhật ký |
-| `PICKUP_SHORT`, `NOT_RECEIVED`, `BATTERY_*`, `RECOVERED` | ghi nhật ký, đẩy `event.logged` (chưa tạo sự cố) |
+| `PICKUP_SHORT`, `NOT_RECEIVED`, `BATTERY_*`, `RECOVERED` | ghi nhật ký, đẩy `event.logged` (tạo sự cố: Giai đoạn 6) |
+| `COMMAND_DONE` | chỉ ghi log (đánh dấu outbox: Giai đoạn 6) |
 | `state` từ `RETURNING` sang `IDLE`/`CHARGING` | chuyến COMPLETED nếu mọi điểm dừng đã xong |
 
 Backend giữ phiên MQTT 1 giờ nên không mất `event` khi khởi động lại. Sự kiện lặp không đổi gì thêm.
