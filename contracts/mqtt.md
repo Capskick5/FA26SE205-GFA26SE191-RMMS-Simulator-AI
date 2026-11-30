@@ -8,7 +8,7 @@ lệnh `CONFIRM`, `EXTEND`; `stops[].timeoutSec`, `graceSec`. Mọi trường v0
 
 **v0.3 (24/11):** sự cố cho WF-04 — `state.error`; event `BATTERY_LOW`, `BATTERY_CRITICAL`, `RECOVERED`; lệnh `RECOVER`;
 lệnh giả lập `FAULT` (chỉ để test/demo). **Lưu ý backend (Hải, 23/11):** `RobotStateSubscriberWorker.Valid` đang từ chối
-`status = RETURNING` → robot đang về trạm bị coi là tin hỏng. Cần thêm `RETURNING` vào danh sách hợp lệ.
+`status = RETURNING` → robot đang về trạm bị coi là tin hỏng. Cần thêm `RETURNING` vào danh sách hợp lệ. **Đã thêm ở backend nhánh `minhtri/integration` (30/11/2026), cần script 021.**
 
 **v0.4 (25/11):** khớp code Hải (commit a9ac67d) — topic `rmms/v1/{robotId}/command` cho `STOP`/`RESUME` khẩn
 (payload `{commandId, command, issuedAt}`). Robot trả event `COMMAND_DONE` có `commandId`; `commandId` trùng thì bỏ qua
