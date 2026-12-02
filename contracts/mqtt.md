@@ -18,6 +18,9 @@ lệnh giả lập `FAULT` (chỉ để test/demo). **Lưu ý backend (Hải, 23
 mọi `event` có `orderId`; điểm dừng không có ngăn cũng gửi `STOP_DONE` (`by: TIMER`); `state` gửi theo giờ thật và gửi
 ngay khi đổi trạng thái. Backend đã nghe `event` và `connection` (mục 2d, 3).
 
+**v0.6 (02/12):** `order` có thêm `issuedAt` và `compartments[].expectedKg` (kg của ngăn); robot không bắt buộc đọc.
+`orderId` của backend có dạng `CH-100`. Chuyến định kỳ (gom rác, lau) gửi cùng dạng `order`, mọi điểm là `ROUTE_POINT`.
+
 | Topic | Chiều | Khi nào | QoS / retain |
 |---|---|---|---|
 | `rmms/v1/{robotId}/order` | Backend → Robot | khi giao chuyến, huỷ, xác nhận, chờ thêm | 1 / không |
@@ -47,7 +50,8 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
     { "nodeId": "J:F2-WARD-A", "x": 27.0, "y": 22.0 },
     { "nodeId": "F2-WARD-A",   "x": 27.0, "y": 25.8, "stopSeq": 2 }
   ],
-  "compartments": [ { "slot": 1, "taskId": "NV-0101", "item": "TH-PARA", "qty": 20 } ]
+  "compartments": [ { "slot": 1, "taskId": "NV-0101", "item": "TH-PARA", "qty": 20, "expectedKg": 0.2 } ],
+  "issuedAt": "2026-12-02T03:00:00+00:00"
 }
 ```
 
