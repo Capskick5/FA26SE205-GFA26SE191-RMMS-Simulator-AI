@@ -118,6 +118,9 @@ def check_invariants(tc, req, out):
             tc.assertIsNotNone(leg, f"{rid}: không có đường {here} → {s['nodeId']}")
             meters += leg
             here = s["nodeId"]
+        back = dget(dist, here, r["node"])
+        tc.assertIsNotNone(back, f"{rid}: không có đường về nhà {here} → {r['node']}")
+        meters += back
         tc.assertAlmostEqual(p["distanceM"], meters, delta=0.15)
         tc.assertGreaterEqual(float(r.get("battery", 100)) - meters * cfg["batteryPerMeter"],
                               cfg["reserveBattery"] - 1e-6, f"{rid} không đủ pin cho cả chuyến")
@@ -126,6 +129,13 @@ def check_invariants(tc, req, out):
     for rid, r in robots.items():
         if float(r.get("battery", 100)) < cfg["minBattery"]:
             tc.assertIn(rid, skipped)
+
+
+def worse(final, draft):
+    """final tệ hơn draft theo cách so 2 tầng của engine.js: trễ trước, bằng nhau thì so tổng (điểm làm tròn 3 số)."""
+    if final["late"] > draft["late"] + 1e-3:
+        return True
+    return abs(final["late"] - draft["late"]) <= 1e-3 and final["sum"] > draft["sum"] + 1e-3
 
 
 def simulate_queue(req, out):
@@ -229,7 +239,7 @@ class NotWorseThanDraft(unittest.TestCase):
         for k in range(300):
             req = random_req(rng)
             s = plan(req)["score"]
-            if s["final"] > s["draft"] + 1e-9:
+            if worse(s["final"], s["draft"]):
                 bad.append((k, s["draft"], s["final"]))
         self.assertEqual(bad, [], f"{len(bad)} bộ có final > draft, ví dụ {bad[:3]}")
 
@@ -240,7 +250,7 @@ class NotWorseThanDraft(unittest.TestCase):
             req["config"] = {}           # đúng cấu hình mặc định
             s = plan(req)["score"]
             with self.subTest(case=k):
-                self.assertLessEqual(s["final"], s["draft"] + 1e-9)
+                self.assertFalse(worse(s["final"], s["draft"]))
 
 
 # ================================================================== 7 tất định
@@ -321,7 +331,7 @@ class QueueAtDock(unittest.TestCase):
     def test_hai_robot_bat_buoc_cung_quay(self):
         # mỗi robot 1 ngăn, hạn gấp → buộc dùng 2 robot cùng lấy ở B; cả 2 xuất phát từ A (cách B 10 m)
         req = mk_req([mk_bot("R1", slots=1), mk_bot("R2", slots=1)],
-                     [mk_task("T1", "B", "C", 80), mk_task("T2", "B", "C", 80)], serviceSeconds=30)
+                     [mk_task("T1", "B", "C", 80), mk_task("T2", "B", "C", 80)], serviceSeconds=30, pickupOneAtATime=True)
         out = self._check(req)
         self.assertEqual(len(out["plans"]), 2)
         self.assertEqual(out["score"]["finalQueueWaitSec"], 30)
@@ -329,7 +339,7 @@ class QueueAtDock(unittest.TestCase):
     # (từng là BUG, dev đã sửa): robot đứng sẵn ở quầy vẫn phải tốn serviceSeconds và xếp hàng.
     def test_hai_robot_dau_san_o_quay(self):
         req = mk_req([mk_bot("R1", node="B", slots=1), mk_bot("R2", node="B", slots=1)],
-                     [mk_task("T1", "B", "C", 60), mk_task("T2", "B", "C", 60)], serviceSeconds=30)
+                     [mk_task("T1", "B", "C", 60), mk_task("T2", "B", "C", 60)], serviceSeconds=30, pickupOneAtATime=True)
         out = plan(req)
         self.assertEqual(len(out["plans"]), 2)
         eta = sorted(e["etaSec"] for e in out["explain"])
@@ -343,7 +353,7 @@ class EdgeCases(unittest.TestCase):
     def test_khong_co_viec(self):
         out = plan(mk_req([mk_bot("R1")], []))
         self.assertEqual((out["plans"], out["unassigned"]), ([], []))
-        self.assertEqual(out["score"]["final"], 0)
+        self.assertEqual(out["score"]["final"], {"late": 0, "sum": 0})
 
     def test_khong_co_robot(self):
         req = mk_req([], [mk_task("T1", "A", "B"), mk_task("T2", "C", "D")])
@@ -376,14 +386,15 @@ class EdgeCases(unittest.TestCase):
                  mk_task("N", "A", "B", None, prio="NORMAL", created="2026-11-21T07:55:00Z"),
                  {k: v for k, v in mk_task("X", "A", "B", None, prio="URGENT").items() if k != "createdAt"}]
         out = plan(mk_req([mk_bot("R1")], tasks))
-        dl = {e["taskId"]: e["deadlineInSec"] for e in out["explain"]}
-        self.assertEqual(dl, {"U": 600, "N": 3300, "X": 900})
+        ex = {e["taskId"]: (e["deadlineInSec"], e["lateSec"]) for e in out["explain"]}
+        self.assertEqual(ex, {"U": (None, 0), "N": (None, 0), "X": (None, 0)})   # không có hạn → không bao giờ trễ
+        self.assertEqual(out["score"]["final"]["late"], 0)
 
     def test_han_null_va_chuoi_rong(self):
         tasks = [{**mk_task("A1", "A", "B", None, prio="URGENT"), "deadline": None},
                  {**mk_task("A2", "A", "B", None), "deadline": ""}]
         dl = {e["taskId"]: e["deadlineInSec"] for e in plan(mk_req([mk_bot("R1")], tasks))["explain"]}
-        self.assertEqual(dl, {"A1": 900, "A2": 3600})
+        self.assertEqual(dl, {"A1": None, "A2": None})
 
     def test_uu_tien_la(self):
         req = mk_req([mk_bot("R1")], [mk_task("T1", "A", "B", prio="LOW"), mk_task("T2", "A", "C", prio="urgent"),
@@ -449,10 +460,11 @@ class EdgeCases(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan(mk_req([mk_bot("R1")], [mk_task("T1", "A", "B")], speedFactor=0))
 
-    def test_high_khong_ghi_han_mac_dinh_30_phut(self):
+    def test_high_khong_ghi_han(self):
         out = plan(mk_req([mk_bot("R1")], [mk_task("H", "A", "B", None, prio="HIGH")]))
-        self.assertEqual(out["explain"][0]["deadlineInSec"], 1800)
+        self.assertIsNone(out["explain"][0]["deadlineInSec"])
         self.assertIn("(cao)", out["explain"][0]["text"])
+        self.assertIn("không có hạn", out["explain"][0]["text"])
 
 
 # ================================================================== 10 hiệu năng
