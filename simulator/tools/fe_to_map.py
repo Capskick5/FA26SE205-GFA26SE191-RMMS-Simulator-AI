@@ -139,7 +139,7 @@ def main():
     }
     os.makedirs(os.path.join(ROOT, "map"), exist_ok=True)
     path = os.path.join(ROOT, "map", f"{FLOOR}.json")
-    with open(path, "w", encoding="utf-8") as fh:
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)
     total = sum(math.dist((nodes[a]["x"], nodes[a]["y"]), (nodes[b]["x"], nodes[b]["y"])) for a, b in edges) / PX_PER_M
     print(f"{path}: {len(rooms)} phòng, {len(points)} điểm, {len(nodes)} node, {len(edges)} đoạn ({total:.0f} m đường), "

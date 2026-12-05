@@ -4,8 +4,9 @@
   - robot KHÔNG được y tá báo gì; robot chỉ biết hàng đã vào/ra nhờ CẢM BIẾN NGĂN (slot_1, slot_2...)
   - y tá chỉ đặt/lấy một hộp vật lý (có khung va chạm) → cảm biến của robot đo được → robot tự quyết đi tiếp
 
-Cách y tá biết phải làm gì: nghe giống backend — lệnh rmms/v1/+/order (việc nào ở ngăn nào)
-và state rmms/v1/+/state (robot đang đứng ở điểm dừng số mấy).
+Cách y tá biết phải làm gì: nghe giống backend — lệnh rmms/v1/<robot>/order (việc nào ở ngăn nào)
+và state rmms/v1/<robot>/state (robot đang đứng ở điểm dừng số mấy), chỉ với robot của tầng mình
+(--floor=F3 trong controllerArgs) để chạy nhiều world cùng lúc không giẫm lên nhau.
 
 Thử tình huống y tá vắng mặt (để thấy robot báo HẾT GIỜ):
     python tools/send_order.py nurse absent NV-05      # y tá bỏ qua việc NV-05
@@ -44,10 +45,13 @@ class _Tee:
         self.out.flush()
 
 
-if os.environ.get("RMMS_LOG"):
-    sys.stdout = _Tee("NURSE")
-
 HOST, PORT = os.environ.get("MQTT_HOST", "127.0.0.1"), int(os.environ.get("MQTT_PORT", "1883"))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+FLOOR = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--floor=")), "F2")
+
+if os.environ.get("RMMS_LOG"):
+    sys.stdout = _Tee(f"NURSE-{FLOOR}")
+
 DELAY_S = (2.0, 5.0)              # y tá mất 2–5 giây mới tới đặt/lấy hàng
 ITEM_COLOR = {"TH": "0.9 0.25 0.25", "VT": "0.95 0.6 0.15", "MAU": "0.6 0.3 0.85"}
 
@@ -63,13 +67,16 @@ class Nurse:
         self.absent = set()          # taskId y tá bỏ qua; "all" = vắng hẳn
         self.items = {}              # (robotId, ngăn) → (nút hộp hàng, vị trí ngăn trên thân robot)
         self.rng = random.Random(42)
+        data = json.load(open(os.path.join(ROOT, "map", f"{FLOOR}.json"), encoding="utf-8"))
+        self.robots = [r["id"] for r in data["robots"] if self.sv.getFromDef(r["id"].replace("-", "_"))]
         if mqtt is None:
             print("[Y TÁ] THIẾU paho-mqtt → pip install paho-mqtt", flush=True)
             return
-        c = (mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="webots-nurse")
-             if hasattr(mqtt, "CallbackAPIVersion") else mqtt.Client(client_id="webots-nurse"))
-        c.on_connect = lambda cl, *a: cl.subscribe([("rmms/v1/+/order", 1), ("rmms/v1/+/state", 0),
-                                                     ("rmms/sim/nurse", 1)])
+        cid = f"webots-nurse-{FLOOR}"
+        c = (mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=cid)
+             if hasattr(mqtt, "CallbackAPIVersion") else mqtt.Client(client_id=cid))
+        topics = [(f"rmms/v1/{r}/{k}", q) for r in self.robots for k, q in (("order", 1), ("state", 0))]
+        c.on_connect = lambda cl, *a: cl.subscribe(topics + [("rmms/sim/nurse", 1)])
         c.on_message = lambda cl, u, m: self.inbox.put((m.topic, m.payload))
         c.reconnect_delay_set(1, 5)
         c.connect_async(HOST, PORT, 10)
@@ -159,7 +166,8 @@ class Nurse:
             node.getField("rotation").setSFRotation(robot.getField("rotation").getSFRotation())
 
     def run(self):
-        print("[Y TÁ] Sẵn sàng: robot tới điểm lấy thì đặt hàng, tới điểm giao thì lấy hàng", flush=True)
+        print(f"[Y TÁ {FLOOR}] Sẵn sàng với {', '.join(self.robots)}: robot tới điểm lấy thì đặt hàng, "
+              f"tới điểm giao thì lấy hàng", flush=True)
         while self.sv.step(self.step_ms) != -1:
             while not self.inbox.empty():
                 self.on_message(*self.inbox.get())

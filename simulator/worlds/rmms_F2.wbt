@@ -952,5 +952,6 @@ DEF CLEAN_01 Robot {
 DEF NURSE Robot {
   name "NURSE"
   controller "rmms_nurse"
+  controllerArgs [ "--floor=F2" ]
   supervisor TRUE
 }

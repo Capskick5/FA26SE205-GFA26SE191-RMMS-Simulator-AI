@@ -380,11 +380,12 @@ def build():
         out.append(robot_node(robot, data["robot_types"].get(robot["type"], {}), x, y, yaw))
 
     # "y tá giả": không có thân, chỉ là bộ điều khiển supervisor — đặt/lấy hộp hàng vào ngăn robot
-    out.append("""DEF NURSE Robot {
+    out.append(f"""DEF NURSE Robot {{
   name "NURSE"
   controller "rmms_nurse"
+  controllerArgs [ "--floor={FLOOR}" ]
   supervisor TRUE
-}""")
+}}""")
 
     os.makedirs(os.path.dirname(WORLD), exist_ok=True)
     with open(WORLD, "w", encoding="utf-8", newline="\n") as fh:
