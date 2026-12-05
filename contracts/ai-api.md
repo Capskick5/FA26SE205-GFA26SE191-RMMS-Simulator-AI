@@ -1,4 +1,4 @@
-# Hợp đồng API — Backend ↔ AI Scheduler (bản nháp v0.1, 21/11/2026)
+# Hợp đồng API — Backend ↔ AI Scheduler (v0.2, 05/12/2026 — backend đã gọi thật)
 
 AI Scheduler là dịch vụ HTTP chạy cạnh backend (demo: `http://127.0.0.1:8000`). Backend gọi khi có việc chờ.
 AI **không** đọc DB, **không** biết Webots/MQTT: chỉ nhận dữ liệu → trả kế hoạch. Backend giữ toàn quyền quyết định.
@@ -81,7 +81,16 @@ AI **không** đọc DB, **không** biết Webots/MQTT: chỉ nhận dữ liệu
 
 **Điểm phạt** = Σ (phút trễ × `priorityWeight`) + tổng mét ÷ `metersPerPoint`. AI chọn kế hoạch có điểm phạt nhỏ nhất tìm được.
 
-## 4. Còn phải chốt với backend
-1. Backend gọi AI **khi nào**: mỗi khi có việc mới, hay định kỳ (ví dụ 10 giây một lần)? Đề xuất: cả hai, gộp các yêu cầu sát nhau.
-2. Kế hoạch đã gửi cho robot rồi thì **không chia lại** (bản 1). Có muốn chèn việc gấp vào chuyến đang chạy không? (bản 2)
-3. Lưu `score` vào bảng nào để làm báo cáo?
+## 4. Backend đang dùng thế nào (05/12/2026, nhánh `long/integration` của repo BE)
+
+| Câu hỏi cũ | Đã chốt trong code |
+|---|---|
+| Gọi khi nào? | Khi Operator bấm "Lập kế hoạch" (`POST /api/v1/plans`) và khi một robot vừa rảnh (tự soạn nháp). Không gọi định kỳ |
+| Gửi gì? | Chỉ robot rảnh ngay lúc đó, node = trạm nhà của robot; việc có điểm lấy; `distances` = Dijkstra trên bản đồ đã publish |
+| Cấu hình gửi kèm | `onePickupPerTrip: true` (BE chỉ cho 1 điểm lấy/chuyến), `priorityWeight` = trọng số trong SystemSettings (6/3/1), `serviceSeconds` = thời gian đứng mỗi điểm, `minBattery` |
+| Dùng kết quả thế nào? | BE lấy **chuyến đầu tiên** AI giao cho mỗi robot, giữ thứ tự giao theo các điểm `DELIVER`, kiểm lại loại robot / số ngăn / cùng điểm lấy; việc không hợp lệ thì để chờ. Giờ đến và quãng đường BE tự tính lại |
+| AI lỗi? | Lỗi mạng, quá `TimeoutSeconds` (5 s), 4xx/5xx, JSON sai → luật dự phòng, kế hoạch ghi nguồn `FALLBACK` + lý do, mở **một** sự cố E3 `AI_DOWN`; AI trả lời lại thì sự cố tự đóng |
+| Không giữ khoá khi chờ AI | BE hỏi AI **trước** khi mở transaction, rồi kiểm lại đề xuất trong transaction |
+| Bật/tắt | `appsettings`: `AiScheduler:Enabled`, `BaseUrl`, `TimeoutSeconds` (Development bật sẵn). Demo E3: `PATCH /api/v1/dev/state {"aiDown": true}` |
+
+Còn để sau: chèn việc gấp vào chuyến đang chạy (bản 2); lưu `explain[].text` để hiện "vì sao robot này nhận việc này".
