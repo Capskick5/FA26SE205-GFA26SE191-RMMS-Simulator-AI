@@ -1,4 +1,4 @@
-# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v0.5, 30/11/2026)
+# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v0.7, 02/12/2026)
 
 Robot (Webots hôm nay, robot thật sau này) và Backend chỉ nói chuyện qua Mosquitto bằng các topic dưới đây.
 Hai bên làm đúng file này thì không cần biết code của nhau. **Đổi gì ở đây phải báo cả hai bên.**
@@ -21,10 +21,14 @@ ngay khi đổi trạng thái. Backend đã nghe `event` và `connection` (mục
 **v0.6 (02/12):** `order` có thêm `issuedAt` và `compartments[].expectedKg` (kg của ngăn); robot không bắt buộc đọc.
 `orderId` của backend có dạng `CH-100`. Chuyến định kỳ (gom rác, lau) gửi cùng dạng `order`, mọi điểm là `ROUTE_POINT`.
 
+**v0.7 (02/12):** backend gửi `CANCEL`, `CONFIRM`, `EXTEND`, `FAULT` trên topic `command` (kèm `commandId`, `issuedAt`, `robotId`) để
+chống lặp; robot vẫn nhận các lệnh này trên `order` như cũ. `CANCEL` xoá luôn lỗi (`OPERATOR_STOP`, `BATTERY_CRITICAL`): robot đứng
+yên ở `IDLE`. Dùng cho xử lý sự cố, xem bảng "Lệnh điều khiển".
+
 | Topic | Chiều | Khi nào | QoS / retain |
 |---|---|---|---|
 | `rmms/v1/{robotId}/order` | Backend → Robot | khi giao chuyến, huỷ, xác nhận, chờ thêm | 1 / không |
-| `rmms/v1/{robotId}/command` | Backend → Robot | Operator bấm dừng khẩn / cho chạy lại (`STOP`, `RESUME`); trạng thái đầu (`INIT`) | 1 / không |
+| `rmms/v1/{robotId}/command` | Backend → Robot | Operator bấm dừng khẩn / cho chạy lại (`STOP`, `RESUME`); trạng thái đầu (`INIT`); xử lý sự cố (`CANCEL`, `CONFIRM`, `EXTEND`, `FAULT`, v0.7) | 1 / không |
 | `rmms/v1/{robotId}/state` | Robot → Backend | mỗi 1 giây (giờ thật) và ngay khi đổi trạng thái | 0 / không |
 | `rmms/v1/{robotId}/event` | Robot → Backend | khi có chuyện xảy ra một lần (cảm biến ngăn đổi, hết giờ chờ...) | 1 / không |
 | `rmms/v1/{robotId}/connection` | Robot → Backend | khi kết nối; mất điện thì Mosquitto tự gửi (last will) | 1 / **có** |
@@ -70,12 +74,16 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
 
 | Lệnh | Khi nào (nút trên màn Operator) | Robot làm gì |
 |---|---|---|
-| `{ "command": "CANCEL", "robotId": "MED-01" }` | Huỷ chuyến | dừng tại chỗ, về `IDLE` |
+| `{ "command": "CANCEL", "robotId": "MED-01" }` | Huỷ chuyến; sự cố: giao lại cho robot khác, về hàng chờ, giao tay xong, bảo trì, sạc | dừng tại chỗ, về `IDLE`, xoá lỗi (v0.7) |
 | `{ "command": "CONFIRM", "robotId": "MED-01" }` | "Đã lấy hàng" / "Cho đi tiếp" | thôi chờ cảm biến, đi tiếp (`STOP_DONE` với `by: OPERATOR`) |
 | `{ "command": "EXTEND", "robotId": "MED-01", "seconds": 120 }` | "Chờ thêm" (sau khi hết giờ) | chờ cảm biến thêm `seconds` giây |
 | `{ "command": "RECOVER", "robotId": "MED-01" }` | "Đã xử lý sự cố" (người tới thay/sạc pin tại chỗ) | hết `ERROR`, pin ≥ 60%, chạy tiếp lệnh đang dở |
 | `{ "command": "FAULT", "fault": "BATTERY", "value": 12 }` | **chỉ để test/demo** | pin tụt còn `value`% |
 | `{ "command": "FAULT", "fault": "OFFLINE", "seconds": 25 }` | **chỉ để test/demo** | rớt mạng `seconds` giây, robot vẫn chạy lệnh đang có |
+
+Backend gửi các lệnh trên trên topic `command` với `commandId` (v0.7); robot xử lý giống trên `order`. Sự cố dùng: A1 "Cho robot đi tiếp"
+và A5 "Đi với phần đã có" → `CONFIRM`; A1 "Chờ thêm 2 phút" → `EXTEND 120`; A5 "Chờ thêm" → `EXTEND 60`; `/dev/scenarios` B5 →
+`FAULT OFFLINE 60`, B6 → `FAULT BATTERY 15`, B6 pin 8% → `FAULT BATTERY 8`. Robot báo lỗi, không còn đường → `STOP`; cho chạy tiếp → `RESUME`.
 
 ## 1c. Sự cố (WF-04)
 

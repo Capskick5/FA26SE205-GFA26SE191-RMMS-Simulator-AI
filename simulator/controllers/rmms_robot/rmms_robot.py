@@ -444,9 +444,9 @@ class RmmsRobot:
                 self.send_state()
             self.event({"type": "COMMAND_DONE", "command": "INIT", "commandId": cid})
             return
-        if cmd == "CANCEL":
+        if cmd == "CANCEL":                             # huỷ chuyến (cả khi đang dừng khẩn hoặc báo lỗi): đứng yên, hết lỗi
             self.path, self.i, self.order_id, self.wait = [], 0, None, None
-            self.status = "IDLE"
+            self.status, self.error, self.before_error = "IDLE", None, None
             self.drive.stop()
             print(f"[{self.rid}] Huỷ lệnh, đứng yên", flush=True)
             return
