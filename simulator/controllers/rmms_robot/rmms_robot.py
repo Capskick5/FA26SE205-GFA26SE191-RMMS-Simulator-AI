@@ -56,7 +56,9 @@ DWELL_S = 5.0                         # lệnh KHÔNG có compartments (vd gửi
 SLOT_FULL_M = 0.10                    # cảm biến ngăn đo < 0.10 m = có hộp hàng; ngăn trống đo 0.30 m
 CLOSE_S = 1.5                         # cảm biến xác nhận xong → chờ 1.5 s (đóng ngăn) rồi mới đi
 TIMEOUT_BY_ITEM = {"TH": 180, "VT": 300, "MAU": 120}   # hết giờ chờ (giây) theo loại hàng — Prototype v8.2
-GRACE_S = 120                         # hết giờ → báo Operator; im lặng thêm 2 phút thì robot tự đi tiếp
+GRACE_S = 120                         # điểm GIAO hết giờ → báo Operator; im lặng thêm 2 phút thì robot tự đi tiếp (A1_GRACE)
+DEPART_S = 15                         # điểm GIAO: ngăn đã trống mà không ai bấm nút → tự đi sau 15 s (A2)
+RETURN_WAIT_S = 60                    # điểm RETURN: chờ người lấy hàng hụt ra tối đa 60 s rồi về trạm
 BATTERY_PER_M = 0.15                  # % pin mỗi mét
 BATTERY_LOW, BATTERY_CRITICAL = 15, 10   # % — khớp cấu hình backend (Battery.WarningPercent / CriticalPercent)
 RESCUE_BATTERY = 60                   # người tới thay/sạc pin tại chỗ (lệnh RECOVER) → pin lên mức này
@@ -307,6 +309,7 @@ class RmmsRobot:
         self.synced = False                # chưa nhận trạng thái đầu (INIT) từ backend, xem contracts/mqtt.md mục 2c
         self.sent_status = None            # trạng thái của tin state gần nhất
         self.done_cmds = set()             # commandId đã làm (backend có thể gửi trùng)
+        self.obstacle_until = None         # FAULT OBSTACLE N: tới mốc giờ này robot tự vượt được vật cản
 
     def event(self, payload):
         self.radio.send_event({"orderId": self.order_id, **payload})
@@ -339,12 +342,20 @@ class RmmsRobot:
         if not tasks:
             self.wait, self.dwell_left = None, DWELL_S
             return f"chờ {DWELL_S:.0f} s (lệnh không có compartments)"
-        load = str(stop.get("action", "")).upper().startswith("PICK")
-        timeout = stop.get("timeoutSec") or min(
-            TIMEOUT_BY_ITEM.get(str(self.task_item.get(t) or "").split("-")[0], 180) for t in tasks)
-        self.wait = {"seq": seq, "load": load, "tasks": tasks, "slots": [self.task_slot[t] for t in tasks],
+        action = str(stop.get("action", "")).upper()
+        load = action.startswith("PICK")
+        if action == "RETURN":
+            timeout = stop.get("timeoutSec") or RETURN_WAIT_S
+        else:
+            timeout = stop.get("timeoutSec") or min(
+                TIMEOUT_BY_ITEM.get(str(self.task_item.get(t) or "").split("-")[0], 180) for t in tasks)
+        # Điểm LẤY không có graceSec: hết giờ thì chờ Operator mãi (A5). Điểm GIAO: graceSec hoặc 2 phút (A1_GRACE).
+        grace = stop.get("graceSec") or (None if load else GRACE_S)
+        self.wait = {"seq": seq, "load": load, "action": "PICKUP" if load else action if action == "RETURN" else "DELIVER",
+                     "tasks": tasks, "slots": [self.task_slot[t] for t in tasks],
                      "phase": "WAITING", "left": float(timeout), "timeout": float(timeout), "confirmedBy": None,
-                     "grace": float(stop.get("graceSec") or GRACE_S)}
+                     "grace": None if grace is None else float(grace), "button": False,
+                     "depart": float(stop.get("departSec") or DEPART_S)}
         return (f"chờ y tá {'ĐẶT hàng vào' if load else 'LẤY hàng ra khỏi'} ngăn "
                 f"{', '.join(map(str, self.wait['slots']))} (hết giờ sau {timeout:.0f} s)")
 
@@ -355,28 +366,77 @@ class RmmsRobot:
         if w["phase"] == "CLOSING":
             w["left"] -= self.dt
             return w["left"] <= 0
+        if w["phase"] == "DEPARTING":                  # A2: ngăn đã trống, chờ nút bấm hoặc tự đi sau departSec
+            w["left"] -= self.dt
+            if w["button"] or w["left"] <= 0:
+                why = "Y tá bấm nút" if w["button"] else f"Không ai bấm nút sau {w['depart']:.0f} s"
+                print(f"[{self.rid}] {why} → đóng ngăn, đi tiếp", flush=True)
+                self.done_stop(w, "SENSOR", button=w["button"])
+            return False
         if not missing or w["confirmedBy"]:
             by = w["confirmedBy"] or "SENSOR"
             print(f"[{self.rid}] {'CẢM BIẾN xác nhận' if by == 'SENSOR' else 'OPERATOR bấm xác nhận'}: "
-                  f"đã {'lấy đủ hàng' if w['load'] else 'giao xong, ngăn trống'} → đóng ngăn, đi tiếp", flush=True)
-            self.event({"type": "STOP_DONE", "stopSeq": w["seq"], "by": by, "taskIds": w["tasks"],
-                                   "action": "PICKUP" if w["load"] else "DELIVER"})
-            w["phase"], w["left"] = "CLOSING", CLOSE_S
+                  f"đã {'lấy đủ hàng' if w['load'] else 'giao xong, ngăn trống'}", flush=True)
+            if by == "SENSOR" and w["action"] == "DELIVER" and not w["button"]:
+                w["phase"], w["left"] = "DEPARTING", w["depart"]
+                return False
+            self.done_stop(w, by, button=True if by == "SENSOR" and w["action"] == "DELIVER" else None)
+            return False
+        if w["phase"] == "TIMEOUT" and w["grace"] is None:   # A5: chờ Operator (CONFIRM / EXTEND), không tự đi
             return False
         w["left"] -= self.dt
         if w["left"] > 0:
             return False
-        if w["phase"] == "WAITING":                    # hết giờ lần 1 → báo Operator, chờ thêm 2 phút
+        if w["action"] == "RETURN":                    # không ai lấy hàng hụt ra → vẫn về trạm, hàng ở trên robot
+            print(f"[{self.rid}] Điểm RETURN {w['seq']}: hết {w['timeout']:.0f} s, còn {missing} → về trạm", flush=True)
+            self.done_stop(w, "TIMER")
+            return False
+        if w["phase"] == "WAITING":                    # hết giờ lần 1 → báo Operator
             kind = "PICKUP_SHORT" if w["load"] else "NOT_RECEIVED"
+            after = "chờ Operator" if w["grace"] is None else f"im lặng {w['grace']:.0f} s thì tự đi"
             print(f"[{self.rid}] HẾT GIỜ CHỜ ở điểm {w['seq']}: {kind} {missing} → báo Operator "
-                  f"(xác nhận / chờ thêm), im lặng {w['grace']:.0f} s thì tự đi", flush=True)
+                  f"(xác nhận / chờ thêm), {after}", flush=True)
             self.event({"type": kind, "stopSeq": w["seq"], "taskIds": missing})
-            w["phase"], w["left"] = "TIMEOUT", w["grace"]
+            w["phase"], w["left"] = "TIMEOUT", w["grace"] or 0.0
             return False
         kind = "PICKUP_FAILED" if w["load"] else "DELIVERY_FAILED"   # hết cả 2 phút → tự đi, hàng mang về
         print(f"[{self.rid}] Không ai xử lý: {kind} {missing} → tự đi tiếp", flush=True)
         self.event({"type": kind, "stopSeq": w["seq"], "taskIds": missing})
         return True
+
+    def done_stop(self, w, by, button=None):
+        """Báo STOP_DONE rồi đóng ngăn 1.5 s. button: điểm GIAO có người bấm nút hay robot tự đi (A2)."""
+        payload = {"type": "STOP_DONE", "stopSeq": w["seq"], "by": by, "taskIds": w["tasks"], "action": w["action"]}
+        if button is not None:
+            payload["button"] = button
+        self.event(payload)
+        w["phase"], w["left"] = "CLOSING", CLOSE_S
+
+    def add_stop(self, o):
+        """addStop (lệnh RETURN): thêm điểm dừng vào lệnh đang chạy, vd mang hàng hụt về điểm lấy (A10).
+        Nhận khi orderId trùng lệnh đang chạy, kể cả khi robot vừa xong điểm cuối và đang về trạm."""
+        add = o["addStop"]
+        if not self.order_id or o.get("orderId") != self.order_id:
+            print(f"[{self.rid}] Bỏ qua addStop của lệnh {o.get('orderId')} (đang chạy {self.order_id})", flush=True)
+            return
+        seq = add.get("seq")
+        if seq in self.stop_info:
+            return
+        self.stop_info[seq] = add
+        if self.status == "RETURNING":                   # bỏ đường về trạm, đi tới điểm mới trước
+            start = self.map.nearest(self.x, self.y)
+            self.path, self.i = [], 0
+        else:                                            # còn đang ở / tới điểm dừng → nối sau điểm cuối
+            start = self.path[-1][0] if self.path and self.path[-1][0] in self.map.xy else self.map.nearest(self.x, self.y)
+        nodes = self.map.route(start, add["nodeId"])
+        if self.path:                                    # điểm đầu của đường mới là điểm cuối đang có
+            nodes = nodes[1:] or [add["nodeId"]]
+        self.path += [(nid, *self.map.xy[nid], None) for nid in nodes]
+        self.path[-1] = (*self.path[-1][:3], seq)
+        if self.status == "RETURNING":
+            self.status = "MOVING"
+        print(f"[{self.rid}] THÊM điểm dừng {seq} {add.get('action')} tại {add['nodeId']} cho {self.order_id} "
+              f"(việc {add.get('taskIds', [])})", flush=True)
 
     # ---- vị trí ----------------------------------------------------------
     def sense(self):
@@ -428,7 +488,19 @@ class RmmsRobot:
                 print(f"[{self.rid}] DỪNG KHẨN theo lệnh Operator", flush=True)
             self.event({"type": "COMMAND_DONE", "command": "STOP", "commandId": cid})
             return
+        if "addStop" in o:                              # lệnh RETURN của backend (topic command)
+            self.add_stop(o)
+            if cmd:
+                self.event({"type": "COMMAND_DONE", "command": cmd, "commandId": cid})
+            return
+        if cmd == "BUTTON":                             # y tá bấm nút trên robot: "đã lấy xong, đi đi" (A2)
+            if self.wait and not self.wait["load"]:
+                self.wait["button"] = True
+            return
         if cmd == "RESUME":                             # bỏ dừng khẩn → chạy tiếp lệnh đang dở (không tự nhận lệnh mới)
+            if self.error == "OBSTACLE":                # Operator cho chạy tiếp khi vật cản đã được dọn
+                self.status, self.error, self.obstacle_until = self.before_error or "IDLE", None, None
+                print(f"[{self.rid}] Operator cho chạy tiếp sau vật cản → {self.status}", flush=True)
             if self.error == "OPERATOR_STOP":
                 self.status, self.error = self.before_error or "IDLE", None
                 print(f"[{self.rid}] Hết dừng khẩn → {self.status}", flush=True)
@@ -445,7 +517,7 @@ class RmmsRobot:
             self.event({"type": "COMMAND_DONE", "command": "INIT", "commandId": cid})
             return
         if cmd == "CANCEL":                             # huỷ chuyến (cả khi đang dừng khẩn hoặc báo lỗi): đứng yên, hết lỗi
-            self.path, self.i, self.order_id, self.wait = [], 0, None, None
+            self.path, self.i, self.order_id, self.wait, self.obstacle_until = [], 0, None, None, None
             self.status, self.error, self.before_error = "IDLE", None, None
             self.drive.stop()
             print(f"[{self.rid}] Huỷ lệnh, đứng yên", flush=True)
@@ -458,20 +530,31 @@ class RmmsRobot:
             fault = str(o.get("fault", "")).upper()
             if fault == "BATTERY":                      # pin tụt về mức X — chạy tiếp vài mét là chạm ngưỡng nguy hiểm
                 self.battery = float(o.get("value", BATTERY_CRITICAL + 2))
-                self.low_warned = self.battery <= BATTERY_LOW
+                self.low_warned = False                 # ≤ 15% thì vẫn báo BATTERY_LOW như pin tụt thật (B6)
                 print(f"[{self.rid}] GIẢ LẬP: pin tụt còn {self.battery:.0f}%", flush=True)
             elif fault == "OFFLINE":                    # rớt mạng N giây, robot VẪN chạy tiếp lệnh đang có
                 sec = float(o.get("seconds", 20))
                 print(f"[{self.rid}] GIẢ LẬP: MẤT KẾT NỐI {sec:.0f} s — vẫn chạy lệnh đang có, không báo được về", flush=True)
                 self.radio.go_dark(sec, self.robot.getTime())
+            elif fault == "OBSTACLE":                   # vật cản chắn đường: đứng yên, báo ERROR/OBSTACLE
+                sec = float(o.get("seconds", 0))         # > 0: tự vượt được sau N giây; 0: chờ người (RESUME/RECOVER/CANCEL)
+                if self.status != "ERROR":
+                    self.before_error = self.status
+                self.status, self.error = "ERROR", "OBSTACLE"
+                self.obstacle_until = self.robot.getTime() + sec if sec > 0 else None
+                self.drive.stop()
+                print(f"[{self.rid}] GIẢ LẬP: VẬT CẢN, đứng yên"
+                      + (f", tự vượt sau {sec:.0f} s" if sec > 0 else ", chờ người dọn"), flush=True)
             return
         if cmd == "RECOVER":                            # người tới xử lý: thay/sạc pin tại chỗ rồi cho chạy tiếp
             if self.error and self.error != "OPERATOR_STOP":   # dừng khẩn thì phải RESUME, không phải RECOVER
                 print(f"[{self.rid}] ĐÃ XỬ LÝ sự cố {self.error} → pin {max(self.battery, RESCUE_BATTERY):.0f}%, "
                       f"chạy tiếp", flush=True)
                 self.event({"type": "RECOVERED", "error": self.error})
-                self.battery = max(self.battery, RESCUE_BATTERY)
-                self.status, self.error, self.low_warned = self.before_error or "IDLE", None, False
+                if self.error != "OBSTACLE":
+                    self.battery = max(self.battery, RESCUE_BATTERY)
+                    self.low_warned = False
+                self.status, self.error, self.obstacle_until = self.before_error or "IDLE", None, None
             return
         if cmd == "EXTEND":                             # Operator bấm "Chờ thêm"
             if self.wait and self.wait["phase"] == "TIMEOUT":
@@ -516,6 +599,10 @@ class RmmsRobot:
         self.battery = max(0.0, self.battery - BATTERY_PER_M * moved)
         if self.status == "ERROR":                       # đang sự cố → đứng yên chờ người (lệnh RECOVER)
             self.drive.stop()
+            if self.error == "OBSTACLE" and self.obstacle_until is not None and self.robot.getTime() >= self.obstacle_until:
+                print(f"[{self.rid}] Đã vượt vật cản → chạy tiếp", flush=True)
+                self.event({"type": "RECOVERED", "error": "OBSTACLE"})
+                self.status, self.error, self.obstacle_until = self.before_error or "IDLE", None, None
             return
         if self.check_battery():
             return

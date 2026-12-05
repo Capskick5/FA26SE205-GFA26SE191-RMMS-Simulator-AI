@@ -12,6 +12,13 @@ Thử tình huống y tá vắng mặt (để thấy robot báo HẾT GIỜ):
     python tools/send_order.py nurse absent NV-05      # y tá bỏ qua việc NV-05
     python tools/send_order.py nurse absent all        # y tá vắng hẳn
     python tools/send_order.py nurse normal            # y tá làm bình thường lại
+
+Nút bấm trên robot (A2): lấy hàng xong y tá bấm nút để robot đi ngay, cứ 5 lần thì quên 1 lần (robot tự đi sau 15 s):
+    python tools/send_order.py nurse button never      # luôn quên bấm
+    python tools/send_order.py nurse button always     # luôn bấm
+    python tools/send_order.py nurse button random     # quên 1/5 (mặc định)
+
+Điểm RETURN (hàng giao hụt mang về điểm lấy): y tá luôn lấy hàng ra, kể cả việc đang trong danh sách vắng.
 """
 import json
 import os
@@ -53,6 +60,8 @@ if os.environ.get("RMMS_LOG"):
     sys.stdout = _Tee(f"NURSE-{FLOOR}")
 
 DELAY_S = (2.0, 5.0)              # y tá mất 2–5 giây mới tới đặt/lấy hàng
+BUTTON_S = 1.5                    # lấy hàng xong 1.5 s thì bấm nút
+FORGET = 0.2                      # cứ 5 lần quên bấm 1 lần (simBtn của mock)
 ITEM_COLOR = {"TH": "0.9 0.25 0.25", "VT": "0.95 0.6 0.15", "MAU": "0.6 0.3 0.85"}
 
 
@@ -66,6 +75,9 @@ class Nurse:
         self.todo = []               # [(lúc_làm, robotId, stop, lệnh)]
         self.absent = set()          # taskId y tá bỏ qua; "all" = vắng hẳn
         self.items = {}              # (robotId, ngăn) → (nút hộp hàng, vị trí ngăn trên thân robot)
+        self.button = "random"       # random | always | never
+        self.presses = []            # [(lúc_bấm, robotId)]
+        self.client = None
         self.rng = random.Random(42)
         data = json.load(open(os.path.join(ROOT, "map", f"{FLOOR}.json"), encoding="utf-8"))
         self.robots = [r["id"] for r in data["robots"] if self.sv.getFromDef(r["id"].replace("-", "_"))]
@@ -75,12 +87,13 @@ class Nurse:
         cid = f"webots-nurse-{FLOOR}"
         c = (mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=cid)
              if hasattr(mqtt, "CallbackAPIVersion") else mqtt.Client(client_id=cid))
-        topics = [(f"rmms/v1/{r}/{k}", q) for r in self.robots for k, q in (("order", 1), ("state", 0))]
+        topics = [(f"rmms/v1/{r}/{k}", q) for r in self.robots for k, q in (("order", 1), ("command", 1), ("state", 0))]
         c.on_connect = lambda cl, *a: cl.subscribe(topics + [("rmms/sim/nurse", 1)])
         c.on_message = lambda cl, u, m: self.inbox.put((m.topic, m.payload))
         c.reconnect_delay_set(1, 5)
         c.connect_async(HOST, PORT, 10)
         c.loop_start()
+        self.client = c
 
     # ---- nghe ---------------------------------------------------------------
     def on_message(self, topic, raw):
@@ -89,6 +102,10 @@ class Nurse:
         except ValueError:
             return
         if topic == "rmms/sim/nurse":
+            if msg.get("button") in ("random", "always", "never"):
+                self.button = msg["button"]
+                print(f"[Y TÁ] Nút bấm: {self.button}", flush=True)
+                return
             if msg.get("mode") == "normal":
                 self.absent.clear()
             self.absent |= set(msg.get("absent", []))
@@ -97,6 +114,11 @@ class Nurse:
         rid, kind = topic.split("/")[2], topic.split("/")[3]
         if kind == "order" and "stops" in msg:
             self.orders[rid] = msg
+        elif kind == "command" and "addStop" in msg:      # điểm RETURN thêm vào lệnh đang chạy
+            order = self.orders.get(rid)
+            if order and order.get("orderId") == msg.get("orderId") \
+                    and all(s.get("seq") != msg["addStop"].get("seq") for s in order["stops"]):
+                order["stops"].append(msg["addStop"])
         elif kind == "state" and msg.get("status") == "AT_STOP" and msg.get("atStopSeq") is not None:
             order = self.orders.get(rid)
             if not order or order.get("orderId") != msg.get("orderId"):
@@ -111,18 +133,31 @@ class Nurse:
     # ---- làm ----------------------------------------------------------------
     def act(self, rid, stop, order):
         slots = {c["taskId"]: c for c in order.get("compartments", [])}
-        load = str(stop.get("action", "")).upper().startswith("PICK")
+        action = str(stop.get("action", "")).upper()
+        load, back = action.startswith("PICK"), action == "RETURN"
+        taken = False
         for tid in stop.get("taskIds", []):
             c = slots.get(tid)
             if not c:
                 continue
-            if "all" in self.absent or tid in self.absent:
+            if not back and ("all" in self.absent or tid in self.absent):
                 print(f"[Y TÁ] (vắng) KHÔNG {'đặt' if load else 'lấy'} {tid} ở ngăn {c['slot']} của {rid}", flush=True)
                 continue
             if load:
                 self.put_item(rid, int(c["slot"]), c)
             else:
-                self.take_item(rid, int(c["slot"]), tid)
+                taken = self.take_item(rid, int(c["slot"]), tid) or taken
+        if taken and action == "DELIVER":
+            forget = self.button == "never" or self.button == "random" and self.rng.random() < FORGET
+            if forget:
+                print(f"[Y TÁ] Quên bấm nút trên {rid} (A2)", flush=True)
+            else:
+                self.presses.append((self.sv.getTime() + BUTTON_S, rid))
+
+    def press(self, rid):
+        if self.client is not None:
+            self.client.publish(f"rmms/v1/{rid}/command", json.dumps({"command": "BUTTON", "robotId": rid}), qos=1)
+            print(f"[Y TÁ] BẤM NÚT trên {rid}: đã lấy xong", flush=True)
 
     def put_item(self, rid, slot, c):
         """Đặt một hộp hàng vào ngăn. Hộp là vật RIÊNG (không gắn vào robot) vì tia cảm biến Webots
@@ -152,6 +187,7 @@ class Nurse:
         if item:
             item[0].remove()
             print(f"[Y TÁ] LẤY {tid} ra khỏi ngăn {slot} của {rid}", flush=True)
+        return item is not None
 
     def follow(self):
         """Mỗi bước: dời từng hộp tới đúng ngăn của robot đang chở nó (như hộp nằm yên trong ngăn)."""
@@ -175,6 +211,9 @@ class Nurse:
             for job in [j for j in self.todo if j[0] <= now]:
                 self.todo.remove(job)
                 self.act(*job[1:])
+            for job in [j for j in self.presses if j[0] <= now]:
+                self.presses.remove(job)
+                self.press(job[1])
             self.follow()
 
 

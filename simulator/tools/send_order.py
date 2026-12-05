@@ -8,11 +8,14 @@
     python tools/send_order.py MED-01 extend 120                      # Operator bấm "Chờ thêm 120 s"
     python tools/send_order.py MED-01 fault battery 12                # SỰ CỐ: pin tụt còn 12% → chạy thêm ~13 m là hết pin, dừng
     python tools/send_order.py MED-01 fault offline 20                # SỰ CỐ: rớt mạng 20 s (robot vẫn chạy, không báo về)
+    python tools/send_order.py MED-01 fault obstacle 12               # SỰ CỐ: vật cản, robot tự vượt sau 12 s (0 = chờ người)
+    python tools/send_order.py MED-01 button                          # bấm nút trên robot: khoa đã lấy xong, đi ngay (A2)
     python tools/send_order.py MED-01 recover                         # người tới xử lý: thay pin tại chỗ, chạy tiếp
     python tools/send_order.py MED-01 stop                            # DỪNG KHẨN (giống nút của Hải, topic /command)
     python tools/send_order.py MED-01 resume                          # bỏ dừng khẩn, chạy tiếp
     python tools/send_order.py nurse absent NV-TEST                   # y tá giả bỏ qua việc NV-TEST (thử hết giờ)
     python tools/send_order.py nurse normal                           # y tá giả làm bình thường lại
+    python tools/send_order.py nurse button never                     # y tá giả không bấm nút (never | always | random)
 
 Lệnh gửi tay có việc NV-TEST ở ngăn 1: điểm đầu y tá đặt hộp, điểm thứ hai y tá lấy hộp → xem cảm biến.
 
@@ -111,7 +114,10 @@ def send(robot_id, stops, with_path):
     c = client(f"rmms-test-{os.getpid()}")
     c.loop_start()
     if robot_id == "nurse":                                    # điều khiển "y tá giả" trong Webots
-        payload = {"mode": "normal"} if stops[0] == "normal" else {"absent": stops[1:] or ["all"]}
+        if stops[0] == "button":
+            payload = {"button": stops[1] if len(stops) > 1 else "random"}
+        else:
+            payload = {"mode": "normal"} if stops[0] == "normal" else {"absent": stops[1:] or ["all"]}
         c.publish("rmms/sim/nurse", json.dumps(payload), qos=1).wait_for_publish(5)
         print(f"Đã gửi rmms/sim/nurse: {payload}")
         return
@@ -127,6 +133,9 @@ def send(robot_id, stops, with_path):
         payload = {"command": "FAULT", "robotId": robot_id, "fault": kind}
         if len(stops) > 2:
             payload["value" if kind == "BATTERY" else "seconds"] = float(stops[2])
+    elif stops[0] == "button":                                 # y tá bấm nút trên robot (A2)
+        topic = f"rmms/v1/{robot_id}/command"
+        payload = {"command": "BUTTON", "robotId": robot_id}
     elif stops[0] == "recover":                                # người tới xử lý sự cố, cho robot chạy tiếp
         payload = {"command": "RECOVER", "robotId": robot_id}
     elif stops[0] in ("confirm", "extend"):                    # Operator bấm "Đã lấy hàng" / "Chờ thêm"
