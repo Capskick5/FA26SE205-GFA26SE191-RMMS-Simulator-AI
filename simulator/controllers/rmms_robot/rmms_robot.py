@@ -7,8 +7,9 @@ Robot làm đúng 3 việc:
             kênh rmms/v1/{robotId}/connection   ONLINE khi bật; mất điện thì Mosquitto tự báo OFFLINE
 
 Lệnh nhận được 2 kiểu:
-  - có "path"  (mỗi điểm có nodeId + x + y, điểm dừng có stopSeq) → đi đúng theo path   ← cách đã chốt (backend tính đường)
-  - chỉ có "stops" (như code backend hiện tại) → robot TẠM tự tìm đường trong map/<tầng>.json
+  - có "path"  (mỗi điểm có nodeId + x + y, điểm dừng có stopSeq) → đi đúng theo path   ← cách đã chốt (backend tính đường,
+    tránh đoạn đang khoá); "returnPath" là đường từ điểm cuối về trạm; addStop cũng có thể kèm path/returnPath
+  - chỉ có "stops" → robot tự tìm đường trong map/<tầng>.json (khi backend không tìm được đường, và với SKIP)
 
 Robot tự biết mình là ai qua robot.getName() (MED-01, SUP-01...), nên mọi robot dùng chung file này.
 """
@@ -303,6 +304,7 @@ class RmmsRobot:
         self.slot_dist = {i: 0.3 for i in self.slots}
         self.slot_votes = {i: 0 for i in self.slots}
         self.task_slot, self.task_item, self.stop_info = {}, {}, {}
+        self.return_path = None                         # "returnPath" của lệnh: đường về trạm do backend tính
         self.wait = None                   # đang chờ cảm biến ở điểm dừng (xem start_wait)
         self.error = None                  # sự cố đang có, vd "BATTERY_CRITICAL" (status = ERROR)
         self.before_error = None           # trạng thái trước sự cố, để RECOVER chạy tiếp
@@ -425,16 +427,25 @@ class RmmsRobot:
         if seq in self.stop_info:
             return
         self.stop_info[seq] = add
-        if self.status == "RETURNING":                   # bỏ đường về trạm, đi tới điểm mới trước
-            start = self.map.nearest(self.x, self.y)
-            self.path, self.i = [], 0
-        else:                                            # còn đang ở / tới điểm dừng → nối sau điểm cuối
-            start = self.path[-1][0] if self.path and self.path[-1][0] in self.map.xy else self.map.nearest(self.x, self.y)
-        nodes = self.map.route(start, add["nodeId"])
-        if self.path:                                    # điểm đầu của đường mới là điểm cuối đang có
-            nodes = nodes[1:] or [add["nodeId"]]
-        self.path += [(nid, *self.map.xy[nid], None) for nid in nodes]
-        self.path[-1] = (*self.path[-1][:3], seq)
+        if o.get("path"):                                # backend tính đường từ điểm cuối của lệnh tới điểm mới
+            added = self.path_from_order(o)
+            if self.status == "RETURNING":
+                self.path, self.i = added, 0
+            else:
+                self.path += added[1:] if self.path and added and added[0][0] == self.path[-1][0] else added
+            self.return_path = o.get("returnPath")
+        else:
+            if self.status == "RETURNING":               # bỏ đường về trạm, đi tới điểm mới trước
+                start = self.map.nearest(self.x, self.y)
+                self.path, self.i = [], 0
+            else:                                        # còn đang ở / tới điểm dừng → nối sau điểm cuối
+                start = self.path[-1][0] if self.path and self.path[-1][0] in self.map.xy else self.map.nearest(self.x, self.y)
+            nodes = self.map.route(start, add["nodeId"])
+            if self.path:                                # điểm đầu của đường mới là điểm cuối đang có
+                nodes = nodes[1:] or [add["nodeId"]]
+            self.path += [(nid, *self.map.xy[nid], None) for nid in nodes]
+            self.path[-1] = (*self.path[-1][:3], seq)
+            self.return_path = None
         if self.status == "RETURNING":
             self.status = "MOVING"
         print(f"[{self.rid}] THÊM điểm dừng {seq} {add.get('action')} tại {add['nodeId']} cho {self.order_id} "
@@ -614,6 +625,7 @@ class RmmsRobot:
         self.task_slot = {c["taskId"]: int(c["slot"]) for c in o.get("compartments", []) if c.get("taskId")}
         self.task_item = {c["taskId"]: c.get("item") for c in o.get("compartments", []) if c.get("taskId")}
         self.stop_info = {s.get("seq"): s for s in o.get("stops", [])}
+        self.return_path = o.get("returnPath")
         self.status, self.force_charge = "MOVING", False
         self.synced = True                             # đã nhận việc thì không nhận INIT nữa
         kind = "path (backend tính đường)" if o.get("path") else "stops (robot tự tìm đường)"
@@ -622,8 +634,13 @@ class RmmsRobot:
 
     def go_home(self):
         node = self.home_node or self.map.nearest(*self.home_xy)
-        nodes = self.map.route(self.map.nearest(self.x, self.y), node)
-        self.path = [(n, *self.map.xy[n], None) for n in nodes] + [("HOME", *self.home_xy, None)]
+        back = self.return_path
+        self.return_path = None
+        if back and math.dist((self.x, self.y), (float(back[0]["x"]), float(back[0]["y"]))) < 0.5:   # đường về do backend tính
+            self.path = [(p.get("nodeId", "?"), float(p["x"]), float(p["y"]), None) for p in back[1:]] + [("HOME", *self.home_xy, None)]
+        else:
+            nodes = self.map.route(self.map.nearest(self.x, self.y), node)
+            self.path = [(n, *self.map.xy[n], None) for n in nodes] + [("HOME", *self.home_xy, None)]
         self.i, self.status = 0, "RETURNING"
         print(f"[{self.rid}] Xong lệnh {self.order_id} → về trạm {node}", flush=True)
 

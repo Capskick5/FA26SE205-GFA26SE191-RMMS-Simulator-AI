@@ -1,4 +1,4 @@
-# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v0.9, 06/12/2026)
+# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v1.0, 06/12/2026)
 
 Robot (Webots hôm nay, robot thật sau này) và Backend chỉ nói chuyện qua Mosquitto bằng các topic dưới đây.
 Hai bên làm đúng file này thì không cần biết code của nhau. **Đổi gì ở đây phải báo cả hai bên.**
@@ -35,6 +35,11 @@ Gặp lại `commandId` đã làm thì không làm lại, chỉ gửi lại `COM
 Backend đánh dấu outbox đã giao theo `COMMAND_DONE` và gửi lại khi quá hạn (mục 2e). Lệnh mới `CHARGE` (về trạm sạc) và `SKIP`
 (bỏ điểm giao của chuyến đang chạy).
 
+**v1.0 (06/12, phiên 7a):** `path` trong `order` là **chính thức**: backend tính đường trên bản đồ đã phát hành, bỏ các đoạn đang
+khoá. Thêm `returnPath` (đường từ điểm dừng cuối về trạm nhà). Lệnh `RETURN` có thể kèm `path`/`returnPath` (đường từ điểm dừng cuối
+tới điểm mới). Bản đồ phát hành mới không được dời hay bỏ điểm đang có (backend từ chối `MAP_WORLD_MISMATCH`), nên toạ độ trong `path`
+luôn khớp world Webots.
+
 | Topic | Chiều | Khi nào | QoS / retain |
 |---|---|---|---|
 | `rmms/v1/{robotId}/order` | Backend → Robot | khi giao chuyến, huỷ, xác nhận, chờ thêm | 1 / không |
@@ -65,6 +70,13 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
     { "nodeId": "J:F2-WARD-A", "x": 27.0, "y": 22.0 },
     { "nodeId": "F2-WARD-A",   "x": 27.0, "y": 25.8, "stopSeq": 2 }
   ],
+  "returnPath": [
+    { "nodeId": "F2-WARD-A",   "x": 27.0, "y": 25.8 },
+    { "nodeId": "J:F2-WARD-A", "x": 27.0, "y": 22.0 },
+    { "nodeId": "J:F2-PHARM",  "x": 11.0, "y": 22.0 },
+    { "nodeId": "F2-PHARM",    "x": 11.0, "y": 25.8 },
+    { "nodeId": "F2-CS-PH",    "x": 11.0, "y": 33.0 }
+  ],
   "compartments": [ { "slot": 1, "taskId": "NV-0101", "item": "TH-PARA", "qty": 20, "expectedKg": 0.2 } ],
   "issuedAt": "2026-12-02T03:00:00+00:00"
 }
@@ -73,8 +85,12 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
 - `stops`, `compartments`: **đã có** trong code backend (Hải, 20/11).
 - `commandId` (v0.9): mã dòng outbox; robot trả `COMMAND_DONE {command: "ORDER", commandId}` khi nhận. Gửi lại cùng `commandId`
   hoặc cùng `orderId` với chuyến đang chạy thì robot không chạy lại, chỉ trả lại `COMMAND_DONE`.
-- `path`: **ĐỀ XUẤT THÊM** — mọi điểm robot đi qua theo đường Dijkstra backend tính; điểm dừng có `stopSeq` khớp `stops.seq`.
-  Robot Webots hiện đọc được cả lệnh **không có** `path` (khi đó robot tạm tự tìm đường trên bản đồ).
+- `path` (v1.0, chính thức): mọi điểm robot đi qua theo đường ngắn nhất backend tính trên bản đồ đã phát hành, **không đi qua
+  đoạn đang khoá**; bắt đầu ở trạm nhà, điểm dừng có `stopSeq` khớp `stops.seq`. Toạ độ theo mét, như `map/<tầng>.json`.
+- `returnPath` (v1.0): đường từ điểm dừng cuối về trạm nhà. Robot dùng khi xong điểm cuối mà đang đứng ở điểm đầu của `returnPath`
+  (sai lệch < 0,5 m); nếu không (vd sau `SKIP`) thì tự tìm đường về.
+- Không có `path` (backend không tìm được đường, hoặc lệnh cũ): robot tự tìm đường trên `map/<tầng>.json`. Backend không phát chuyến
+  khi có điểm dừng không tới được (`MAP_NO_ROUTE`), nên trường hợp này chỉ còn ở lệnh giao lại B1 và `RETURN`.
 
 - `stops[].action`: `PICKUP` lấy, `DELIVER` giao, `ROUTE_POINT` điểm tuyến. Backend gửi `DELIVER`; `DROP` là tên cũ (tên trong
   database), hai bên vẫn nhận nếu gặp và hiểu là `DELIVER`. Robot coi mọi giá trị không bắt đầu bằng `PICK` là không phải điểm lấy.
@@ -105,7 +121,8 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
 **`addStop` (lệnh `RETURN`, v0.8).** Robot nhận khi `orderId` trùng lệnh đang chạy, kể cả khi đã xong điểm cuối và đang `RETURNING`:
 - đang ở điểm dừng cuối hoặc đang tới đó: nối đường tới `nodeId` sau điểm cuối;
 - đang `RETURNING`: bỏ đường về trạm, `status: MOVING`, đi tới `nodeId` trước;
-- robot tự tìm đường trên bản đồ (lệnh không có `path`); điểm `seq` đã có thì bỏ qua (lệnh lặp);
+- lệnh có `path` (v1.0, từ điểm dừng cuối tới `nodeId`): đi đúng theo `path`, rồi về trạm theo `returnPath` kèm theo; không có `path`
+  thì robot tự tìm đường trên bản đồ; điểm `seq` đã có thì bỏ qua (lệnh lặp);
 - `orderId` khác lệnh đang chạy (robot đã về trạm) thì bỏ qua; backend coi điểm `RETURN` là bỏ qua khi chuyến xong.
 
 Ở điểm `RETURN` robot chờ các ngăn trong `taskIds` **trống** tối đa `timeoutSec`; không có `NOT_RECEIVED`, không có nút bấm.
@@ -287,4 +304,5 @@ trong database suốt đường về, `RETURNING` hay `IDLE` trước khi tới 
    **v0.9:** thêm `CHARGE` cho lúc người dùng gửi robot về sạc.
 2. ~~Ở điểm dừng robot chờ tín hiệu gì?~~ → **ĐỀ XUẤT v0.2:** cảm biến ngăn + nút Operator `CONFIRM`/`EXTEND`,
    hết giờ theo v8.2 (mục 1b). Webots đã làm xong, cần Hải đồng ý + làm phía backend (nghe `event`, nút trên FE).
-3. Backend có thêm `path` vào `order` không?
+3. ~~Backend có thêm `path` vào `order` không?~~ → **v1.0:** có, kèm `returnPath`; `RETURN` cũng có `path` (mục `order`).
+   `SKIP` vẫn để robot tự tìm lại đường.
