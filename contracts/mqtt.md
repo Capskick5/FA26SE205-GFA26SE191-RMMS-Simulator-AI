@@ -1,4 +1,4 @@
-# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v1.1, 06/12/2026)
+# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v1.2, 06/12/2026)
 
 Robot (Webots hôm nay, robot thật sau này) và Backend chỉ nói chuyện qua Mosquitto bằng các topic dưới đây.
 Hai bên làm đúng file này thì không cần biết code của nhau. **Đổi gì ở đây phải báo cả hai bên.**
@@ -43,6 +43,10 @@ luôn khớp world Webots.
 **v1.1 (06/12, phiên 7b):** lệnh `SUSPEND`, `ACTIVATE`, `MAINTENANCE` trên topic `command` cho nút Tạm ngưng / Kích hoạt lại (SC-05,
 SC-14) và Gửi bảo trì / Đưa về hoạt động (SC-14). `INIT` thêm `mode` (`ACTIVE`, `SUSPENDED`, `MAINTENANCE`) để robot khởi động lại
 vẫn biết mình đang tạm ngưng hay bảo trì. Robot thêm hay xoá ở SC-05 mà không có trong world Webots thì chỉ hiện "Chờ kết nối".
+
+**v1.2 (06/12, phiên 7d):** chỉ đổi hành vi, không đổi tin. Robot về trạm theo `CHARGE` thì sạc tới 100% và ở `CHARGING` ít nhất
+5 giây, kể cả khi pin đã đầy, rồi mới `IDLE`. Trước đây robot pin ≥ 95% chỉ `CHARGING` đúng một bước nên backend không thấy và web
+hiện "Sẵn sàng" ngay. Backend đóng phiên QUEUED khi robot báo `IDLE` sau `COMMAND_DONE` của `CHARGE`.
 
 | Topic | Chiều | Khi nào | QoS / retain |
 |---|---|---|---|
@@ -119,7 +123,7 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
 | `{ "command": "FAULT", "fault": "OBSTACLE", "seconds": 12 }` | **chỉ để test/demo** (v0.8) | đứng yên, `status: ERROR`, `error: OBSTACLE`. `seconds > 0`: tự vượt sau bấy nhiêu giây, gửi `RECOVERED {error: OBSTACLE}` rồi chạy tiếp; `0`: chờ `RESUME`, `RECOVER` hoặc `CANCEL` |
 | `{ "command": "BUTTON", "robotId": "MED-01" }` | y tá bấm nút trên robot (v0.8; y tá giả gửi) | điểm giao, ngăn đã trống: đi ngay (`STOP_DONE` có `button: true`) |
 | `{ "command": "RETURN", "orderId": "CH-100", "addStop": { "seq": 3, "nodeId": "F2-PHARM", "action": "RETURN", "taskIds": ["NV-0101"], "timeoutSec": 60 } }` | backend, khi điểm giao cuối xong mà còn hàng giao hụt trên robot (v0.8) | xem dưới |
-| `{ "command": "CHARGE", "robotId": "MED-01" }` | Operator bấm "Sạc"; sự cố: "Giao tay xong, robot về sạc", "Sạc" (v0.9) | bỏ lệnh đang có, xoá lỗi, `RETURNING` về trạm (không dừng vì pin thấp trên đường), tới trạm thì luôn `CHARGING` (pin ≥ 95% thì sang `IDLE` ngay bước sau) |
+| `{ "command": "CHARGE", "robotId": "MED-01" }` | Operator bấm "Sạc"; sự cố: "Giao tay xong, robot về sạc", "Sạc" (v0.9) | bỏ lệnh đang có, xoá lỗi, `RETURNING` về trạm (không dừng vì pin thấp trên đường), tới trạm thì luôn `CHARGING`, sạc tới 100% và ít nhất 5 s rồi `IDLE` (v1.2) |
 | `{ "command": "SUSPEND", "robotId": "MED-01" }` | "Tạm ngưng" (v1.1) | làm nốt chuyến đang có rồi về trạm như thường; không nhận `order` mới (bỏ qua, vẫn trả `COMMAND_DONE`) |
 | `{ "command": "MAINTENANCE", "robotId": "MED-01" }` | "Gửi bảo trì" (v1.1; backend chỉ gửi khi robot không có chuyến) | bỏ lệnh đang có, thôi sạc, đứng yên tại chỗ `IDLE`, xoá lỗi; không nhận `order` mới |
 | `{ "command": "ACTIVATE", "robotId": "MED-01" }` | "Kích hoạt lại", "Đưa về hoạt động" (v1.1) | nhận `order` như thường; đang `ERROR` thì bỏ lệnh dở, về `IDLE`, xoá lỗi |
@@ -299,7 +303,8 @@ Backend: `OFFLINE` → robot mất kết nối ngay; `ONLINE` một mình chưa 
 
 ## 4. Sạc pin (v0.8)
 
-Robot xong chuyến thì tự về trạm; pin dưới 95% thì tự sạc (`CHARGING`), tới 95% thì `IDLE`. **Robot là chuẩn**, backend theo.
+Robot xong chuyến thì tự về trạm; pin dưới 95% thì tự sạc (`CHARGING`), tới 95% thì `IDLE`. Về trạm theo `CHARGE` thì sạc tới 100%
+và ít nhất 5 giây (v1.2). **Robot là chuẩn**, backend theo.
 Muốn robot về sạc ngay (đang đứng giữa hành lang, pin thấp) thì backend gửi `CHARGE` (v0.9); phiên sạc QUEUED, robot `CHARGING`
 trong database suốt đường về, `RETURNING` hay `IDLE` trước khi tới trạm không đóng phiên:
 - robot báo `CHARGING` khi database ghi robot rảnh → backend mở phiên sạc của hệ thống (không có người tạo), robot `CHARGING`, không

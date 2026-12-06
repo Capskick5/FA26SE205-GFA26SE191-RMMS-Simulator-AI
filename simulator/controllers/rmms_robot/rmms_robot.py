@@ -65,6 +65,8 @@ BATTERY_PER_M = 0.15                  # % pin mỗi mét
 BATTERY_LOW, BATTERY_CRITICAL = 15, 10   # % — khớp cấu hình backend (Battery.WarningPercent / CriticalPercent)
 RESCUE_BATTERY = 60                   # người tới thay/sạc pin tại chỗ (lệnh RECOVER) → pin lên mức này
 CHARGE_PER_S = 1.0                    # % pin mỗi giây khi sạc
+FULL_PCT = 95                         # tự sạc (sau chuyến, INIT): tới mức này thì sẵn sàng
+ORDERED_CHARGE_MIN_S = 5              # lệnh CHARGE: sạc tới 100% và ít nhất 5 s, kể cả khi pin đã đầy
 SENSORS = ("ds_front", "ds_front_left", "ds_front_right", "ds_diag_left", "ds_diag_right", "ds_left", "ds_right")
 LED = {"IDLE": 1, "MOVING": 2, "AT_STOP": 2, "RETURNING": 2, "CHARGING": 3, "ERROR": 4}
 
@@ -314,6 +316,7 @@ class RmmsRobot:
         self.done_cmds = OrderedDict()     # commandId → lệnh, 200 cái gần nhất (backend có thể gửi trùng)
         self.obstacle_until = None         # FAULT OBSTACLE N: tới mốc giờ này robot tự vượt được vật cản
         self.force_charge = False          # lệnh CHARGE: về trạm thì sạc, kể cả pin còn cao
+        self.ordered_until = None          # đang sạc theo lệnh CHARGE: sạc tới 100% và tới mốc giờ này mới xong
         self.mode = "ACTIVE"               # SUSPENDED / MAINTENANCE: không nhận chuyến mới (contracts/mqtt.md v1.1)
 
     def event(self, payload):
@@ -561,7 +564,7 @@ class RmmsRobot:
             return
         if cmd == "MAINTENANCE":                        # bảo trì: dừng tại chỗ, thôi sạc, không nhận chuyến mới
             self.path, self.i, self.order_id, self.wait, self.at_stop, self.obstacle_until = [], 0, None, None, None, None
-            self.status, self.error, self.before_error, self.force_charge = "IDLE", None, None, False
+            self.status, self.error, self.before_error, self.force_charge, self.ordered_until = "IDLE", None, None, False, None
             self.mode = "MAINTENANCE"
             self.drive.stop()
             print(f"[{self.rid}] BẢO TRÌ: đứng yên tại chỗ", flush=True)
@@ -587,7 +590,7 @@ class RmmsRobot:
             return
         if cmd == "CANCEL":                             # huỷ chuyến (cả khi đang dừng khẩn hoặc báo lỗi): đứng yên, hết lỗi
             self.path, self.i, self.order_id, self.wait, self.obstacle_until = [], 0, None, None, None
-            self.status, self.error, self.before_error, self.force_charge = "IDLE", None, None, False
+            self.status, self.error, self.before_error, self.force_charge, self.ordered_until = "IDLE", None, None, False, None
             self.drive.stop()
             print(f"[{self.rid}] Huỷ lệnh, đứng yên", flush=True)
             return
@@ -673,8 +676,9 @@ class RmmsRobot:
     def update(self, moved):
         if self.status == "CHARGING":
             self.battery = min(100.0, self.battery + CHARGE_PER_S * self.dt)
-            if self.battery >= 95:
-                self.status = "IDLE"
+            ordered = self.ordered_until is not None
+            if (self.battery >= 100 and self.robot.getTime() >= self.ordered_until) if ordered else self.battery >= FULL_PCT:
+                self.status, self.ordered_until = "IDLE", None
             self.drive.stop()
             return
         self.battery = max(0.0, self.battery - BATTERY_PER_M * moved)
@@ -747,7 +751,8 @@ class RmmsRobot:
             return
         self.drive.stop()
         if self.status == "RETURNING":
-            self.status = "CHARGING" if self.battery < 95 or self.force_charge else "IDLE"
+            self.status = "CHARGING" if self.battery < FULL_PCT or self.force_charge else "IDLE"
+            self.ordered_until = self.robot.getTime() + ORDERED_CHARGE_MIN_S if self.force_charge else None
             self.order_id, self.force_charge = None, False
             print(f"[{self.rid}] Đã về trạm, {'sạc pin' if self.status == 'CHARGING' else 'sẵn sàng'}", flush=True)
         else:
