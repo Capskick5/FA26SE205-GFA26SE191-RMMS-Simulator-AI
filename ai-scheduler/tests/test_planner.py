@@ -1,11 +1,13 @@
 """Kiểm tra AI Scheduler.   Chạy:  python -m unittest discover -s ai-scheduler/tests -v"""
+import itertools
 import random
 import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
 from planner import plan  # noqa: E402
+from test_tester import worse  # noqa: E402
 
 NOW = "2026-11-21T08:00:00Z"
 # Hành lang thẳng: A —10m— B —10m— C —10m— D   (khoảng cách = |vị trí a − vị trí b|)
@@ -81,6 +83,70 @@ class Rules(unittest.TestCase):
         self.assertLessEqual(eta["GAP"], eta["THUONG"])
 
 
+class EngineRules(unittest.TestCase):
+    """Cách chấm của frontend (engine.js): trọng số 6/3/1, GRACE 60 s, so 2 tầng, về nhà, việc chờ có giờ giao ước."""
+
+    def test_mac_dinh_giong_frontend(self):
+        from planner import DEFAULTS
+        self.assertEqual(DEFAULTS["priorityWeight"], {"URGENT": 6.0, "HIGH": 3.0, "NORMAL": 1.0})
+        self.assertEqual((DEFAULTS["graceSeconds"], DEFAULTS["beta"], DEFAULTS["serviceSeconds"]), (60.0, 0.005, 60.0))
+        self.assertTrue(DEFAULTS["onePickupPerTrip"])
+
+    def test_so_hai_tang(self):
+        from planner import Cost
+        self.assertTrue(Cost(0.0, 1000.0).better(Cost(0.01, 0.0)))   # bớt trễ quan trọng hơn mọi quãng đường
+        self.assertTrue(Cost(1.0, 5.0).better(Cost(1.0, 6.0)))
+        self.assertFalse(Cost(1.0, 5.0).better(Cost(1.0, 5.0)))
+
+    def test_grace_va_trong_so(self):
+        # giao ở E lúc 40 s (đi) + 30 s (lấy) + 30 s (giao) = 100 s; hạn 0 s + GRACE 60 s → trễ 40 s
+        for prio, weight in (("NORMAL", 1), ("HIGH", 3), ("URGENT", 6)):
+            out = run([bot("R1")], [task("T1", "A", "E", 0, prio=prio)], serviceSeconds=30)
+            self.assertAlmostEqual(out["score"]["final"]["late"], weight * 40 / 60, places=3)
+        out = run([bot("R1")], [task("T1", "A", "B", 0)], serviceSeconds=0)   # giao lúc 10 s < 60 s → kịp
+        self.assertEqual((out["score"]["final"]["late"], out["explain"][0]["lateSec"]), (0, 0))
+
+    def test_quang_duong_tinh_ca_ve_nha(self):
+        out = run([bot("R1")], [task("T1", "B", "C", 600)])
+        self.assertEqual(out["plans"][0]["distanceM"], 40)        # A→B 10 + B→C 10 + C→A 20
+        self.assertEqual(out["plans"][0]["finishInSec"], 40)
+
+    def test_mot_diem_lay_la_mac_dinh(self):
+        out = run([bot("R1")], [task("T1", "A", "C", 600), task("T2", "B", "D", 600)])
+        self.assertEqual(len(out["plans"]), 1)
+        self.assertEqual(len({s["nodeId"] for s in out["plans"][0]["stops"] if s["action"] == "PICKUP"}), 1)
+
+    def test_thu_tu_giao_la_tot_nhat(self):
+        from planner import Planner
+        rng = random.Random(4)
+        for _ in range(40):
+            tasks = [task(f"T{i}", "A", rng.choice("BCDE"), rng.randint(20, 120), prio=rng.choice(["URGENT", "HIGH", "NORMAL"]))
+                     for i in range(rng.randint(2, 4))]
+            req = {"now": NOW, "robots": [bot("R1")], "tasks": tasks, "distances": DIST, "config": {"serviceSeconds": 5}}
+            out, p = plan(req), Planner(req)
+            ids = [t["taskId"] for t in tasks]
+            best = min((p.evaluate("R1", [(x, "P") for x in sorted(ids)] + [(x, "D") for x in order]).cost
+                        for order in itertools.permutations(ids)), key=lambda c: (round(c.late, 6), c.sum))
+            self.assertEqual(out["plans"][0]["cost"], best.out())
+
+    def test_viec_cho_co_gio_giao_uoc(self):
+        # 1 ngăn: T1 khẩn đi trước, T2 chờ R1 về nhà (20 s) rồi chạy A→C (20 s) → giao lúc 40 s
+        tasks = [task("T1", "A", "B", 5, prio="URGENT"), task("T2", "A", "C", 1000)]
+        out = run([bot("R1", slots=1)], tasks)
+        ex = {e["taskId"]: e for e in out["explain"]}
+        self.assertEqual((ex["T1"]["robotId"], ex["T2"]["robotId"], ex["T2"]["etaSec"]), ("R1", None, 40))
+        self.assertEqual([u["taskId"] for u in out["unassigned"]], ["T2"])
+        # robot bận rảnh sau 5 s thì T2 ước giao sớm hơn: 5 + 20 = 25 s
+        busy = [{**bot("R9"), "availableAt": "2026-11-21T08:00:05Z"}]
+        out = plan({"now": NOW, "robots": [bot("R1", slots=1)], "busyRobots": busy, "tasks": tasks, "distances": DIST,
+                    "config": {"serviceSeconds": 0}})
+        self.assertEqual({e["taskId"]: e["etaSec"] for e in out["explain"]}["T2"], 25)
+
+    def test_khong_co_robot_cung_loai_thi_cho_2_gio(self):
+        out = run([bot("R1")], [task("T1", "A", "B", 600, type_="SUPPLY_CART")])
+        self.assertEqual(out["explain"][0]["etaSec"], 7200)
+
+
 class Queue(unittest.TestCase):
     """Điểm lấy hàng phục vụ 1 robot một lúc: robot tới sau phải xếp hàng."""
 
@@ -104,7 +170,8 @@ class Queue(unittest.TestCase):
 
     def test_ai_biet_tranh_xep_hang(self):
         # quầy lấy hàng chậm (120 s): 2 việc cùng quầy, giao 2 phòng cạnh nhau → AI để 1 robot gom cả 2 thay vì 2 robot chen nhau
-        out = run([bot("R1"), bot("R2")], [task("T1", "A", "C", 900), task("T2", "A", "D", 900)], serviceSeconds=120)
+        out = run([bot("R1"), bot("R2")], [task("T1", "A", "C", 900), task("T2", "A", "D", 900)], serviceSeconds=120,
+                  pickupOneAtATime=True)
         self.assertEqual(len(out["plans"]), 1)
         self.assertEqual(out["score"]["finalQueueWaitSec"], 0)
 
@@ -118,15 +185,15 @@ class Improvement(unittest.TestCase):
             tasks = [task(f"T{i}", rng.choice(list(POS)), rng.choice(list(POS)), rng.randint(10, 120),
                           prio=rng.choice(["URGENT", "NORMAL"])) for i in range(rng.randint(1, 7))]
             s = run(robots, tasks, serviceSeconds=3)["score"]
-            self.assertLessEqual(s["final"], s["draft"] + 1e-9)
+            self.assertFalse(worse(s["final"], s["draft"]))
 
     def test_ket_qua_on_dinh(self):
         robots = [bot("R1"), bot("R2", node="E")]
         tasks = [task(f"T{i}", "A", list(POS)[i % 5], 60 + i * 7) for i in range(6)]
         self.assertEqual(run(robots, tasks)["plans"], run(robots, tasks)["plans"])
 
-    def test_kich_ban_demo_f2_ai_het_tre(self):
-        """Kịch bản trong demo/: bản nháp trễ 2 việc, AI sửa còn 0."""
+    def test_kich_ban_demo_f2(self):
+        """Kịch bản trong demo/: không việc nào trễ; SUP-01 đầy 3 ngăn nên việc khẩn thứ 4 của kho chờ lượt sau (BR-11)."""
         root = Path(__file__).resolve().parents[2]
         sys.path.insert(0, str(root / "demo"))
         import json
@@ -140,9 +207,9 @@ class Improvement(unittest.TestCase):
         nodes = [r["node"] for r in robots] + [t["pickup"] for t in tasks] + [t["dropoff"] for t in tasks]
         out = plan({"now": NOW, "robots": robots, "tasks": tasks, "distances": g.distances(nodes),
                     "config": sc["config"]})
-        self.assertGreater(out["score"]["draftLateTasks"], 0)
         self.assertEqual(out["score"]["lateTasks"], 0)
-        self.assertEqual(out["unassigned"], [])
+        self.assertEqual([u["taskId"] for u in out["unassigned"]], ["NV-05"])
+        self.assertTrue(all(len(p["taskIds"]) <= 3 for p in out["plans"] if p["robotId"] == "SUP-01"))
 
 
 if __name__ == "__main__":

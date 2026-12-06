@@ -1,48 +1,76 @@
 """planner — "bộ não" chia việc của RMMS: Chia nháp rồi sửa dần (greedy insertion + local search).
 
-Đầu vào : danh sách nhiệm vụ (lấy ở đâu, giao ở đâu, gấp hay thường, hạn chót)
-          + danh sách robot (đang ở đâu, loại gì, pin bao nhiêu)
+Đầu vào : danh sách nhiệm vụ (lấy ở đâu, giao ở đâu, ưu tiên, hạn chót)
+          + robot rảnh (ở đâu, loại gì, pin bao nhiêu) + robot bận (khi nào rảnh)
           + bảng khoảng cách giữa các điểm (backend tính bằng Dijkstra trên bản đồ)
 Đầu ra  : mỗi robot chạy những điểm nào, theo thứ tự nào, kèm lý do.
 
 4 bước:
-  1. LỌC      robot rảnh, đúng loại hàng, pin đủ
-  2. NHÁP     xếp việc gấp trước; lần lượt nhét từng việc vào chỗ làm điểm phạt tăng ít nhất
-  3. SỬA DẦN  thử CHUYỂN 1 việc sang robot khác, thử ĐỔI CHÉO 2 việc; điểm phạt giảm thì giữ
-  4. TRẢ      kế hoạch + điểm phạt bản nháp so với bản đã sửa
+  1. LỌC      robot rảnh, đủ pin
+  2. NHÁP     xếp việc hạn sớm trước; lần lượt nhét từng việc vào chỗ làm kế hoạch tốt nhất (hoặc để chờ)
+  3. SỬA DẦN  thử CHUYỂN 1 việc sang robot khác hoặc về hàng chờ, thử ĐỔI CHÉO 2 việc; tốt hơn thì giữ
+  4. TRẢ      kế hoạch + điểm bản nháp so với bản đã sửa
 
-Điểm phạt của một kế hoạch = Σ (phút trễ × hệ số ưu tiên) + (tổng mét chạy ÷ 100)
+Cách chấm giống hệt frontend (engine.js): so 2 tầng
+  (1) trễ = Σ trọng số × phút trễ quá (hạn + GRACE)          — nhỏ hơn là tốt hơn
+  (2) nếu trễ bằng nhau: tổng = Σ trọng số × phút tới lúc giao + β × tổng mét
+Robot đi từ nhà → điểm lấy → các khoa → về nhà. Việc chưa có robot cũng được ước giờ giao (lượt sau).
 Chỉ dùng thư viện chuẩn của Python — không mạng, không API ngoài, không train.
 """
 from __future__ import annotations
 
 import heapq
+import itertools
 import math
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
-# ------------------------------------------------------------------ cấu hình mặc định (backend gửi đè được)
+# ------------------------------------------------------------------ cấu hình mặc định = cấu hình frontend (backend gửi đè được)
 DEFAULTS = {
-    "priorityWeight": {"URGENT": 3.0, "HIGH": 2.0, "NORMAL": 1.0},  # 1 phút trễ việc gấp = 3 phút trễ việc thường
-    "onePickupPerTrip": False,                          # True = mỗi chuyến chỉ lấy hàng ở 1 điểm, lấy hết rồi mới giao
-                                                        #   (đúng mô hình dữ liệu backend hiện tại)
-    "metersPerPoint": 100.0,                            # chạy 100 m = 1 điểm phạt
+    "priorityWeight": {"URGENT": 6.0, "HIGH": 3.0, "NORMAL": 1.0},  # 1 phút trễ việc khẩn = 6 phút trễ việc thường
+    "graceSeconds": 60.0,                               # giao trong vòng 60 s sau hạn vẫn tính là kịp
+    "beta": 0.005,                                      # β: 1 mét chạy nặng bằng 0.005 phút-trọng-số
+    "serviceSeconds": 60.0,                             # đứng ở mỗi điểm dừng bao lâu
+    "speedFactor": 1.0,                                 # tốc độ thực tế / tốc độ ghi trên giấy
+    "onePickupPerTrip": True,                           # BR-10: mỗi chuyến lấy hàng ở 1 điểm, lấy hết rồi mới giao
+    "pickupOneAtATime": False,                          # True = điểm lấy hàng phục vụ 1 robot một lúc, robot tới sau xếp hàng
     "minBattery": 20.0,                                 # dưới mức này robot không nhận việc
     "reserveBattery": 10.0,                             # chạy xong chuyến vẫn phải còn ít nhất chừng này
-    "batteryPerMeter": 0.15,                            # % pin mỗi mét (khớp robot Webots)
-    "serviceSeconds": 30.0,                             # đứng ở mỗi điểm dừng bao lâu (Webots: 5)
-    "speedFactor": 1.0,                                 # tốc độ thực tế / tốc độ ghi trên giấy (đo được: Webots ≈ 0.72
-                                                        #   vì robot phải tăng tốc, quay đầu, né nhau)
-    "defaultDeadlineMin": {"URGENT": 15.0, "HIGH": 30.0, "NORMAL": 60.0},  # việc không ghi hạn thì lấy hạn này tính từ lúc tạo
+    "batteryPerMeter": 0.0,                             # % pin mỗi mét; 0 = không kiểm pin cả chuyến (như frontend)
+    "nextRoundSeconds": 600.0,                          # robot rảnh mà không được giao: việc chờ đợi lượt điều phối sau
+    "noRobotSeconds": 7200.0,                           # không có robot nào chở được: coi như giao sau 2 giờ
     "timeLimitSeconds": 1.0,                            # bước 3 chạy tối đa bao lâu
-    "pickupOneAtATime": True,                           # điểm lấy hàng (quầy thuốc, kho) phục vụ 1 robot một lúc:
-                                                        #   robot tới sau phải xếp hàng chờ robot trước lấy xong
+    "maxRounds": 30,                                    # bước 3 chạy tối đa bao nhiêu vòng
 }
-EPS = 1e-9
+EPS = 1e-6
+FULL_SEARCH = 5        # chuyến tới 5 việc: thử mọi thứ tự giao (như bestSeq của engine.js)
+PRIORITY_TEXT = {"URGENT": "khẩn", "HIGH": "cao"}
 
 
 # ------------------------------------------------------------------ dữ liệu
+@dataclass(frozen=True)
+class Cost:
+    """Điểm của kế hoạch, so 2 tầng: trễ trước, rồi tổng."""
+    late: float
+    sum: float
+
+    def __add__(self, other: "Cost") -> "Cost":
+        return Cost(self.late + other.late, self.sum + other.sum)
+
+    def better(self, other: "Cost") -> bool:
+        return self.late < other.late - EPS or (abs(self.late - other.late) <= EPS and self.sum < other.sum - EPS)
+
+    def text(self) -> str:
+        return f"trễ {self.late:.2f}, tổng {self.sum:.2f}"
+
+    def out(self) -> dict:
+        return {"late": round(self.late, 3), "sum": round(self.sum, 3)}
+
+
+ZERO, INF = Cost(0.0, 0.0), Cost(math.inf, math.inf)
+
+
 @dataclass
 class Task:
     id: str
@@ -51,26 +79,26 @@ class Task:
     pickup: str
     dropoff: str
     slots: int
-    deadline_s: float          # còn bao nhiêu giây nữa là tới hạn (âm = đã trễ rồi)
-    waited_s: float            # đã chờ bao lâu
-    weight: float              # hệ số ưu tiên
+    deadline_s: float | None   # còn bao nhiêu giây nữa là tới hạn (âm = đã quá hạn); None = không có hạn
+    weight: float              # trọng số ưu tiên
 
 
 @dataclass
 class Bot:
     id: str
     type: str
-    node: str
+    node: str                  # nhà của robot: xuất phát và quay về đây
     battery: float
     speed: float               # m/s
     capacity: int              # số ngăn
+    available_s: float = 0.0   # robot bận: còn bao lâu nữa rảnh
 
 
 @dataclass
 class Plan:
-    """Kế hoạch: mỗi robot một dãy sự kiện (taskId, 'P' lấy | 'D' giao)."""
+    """Kế hoạch: mỗi robot một dãy sự kiện (taskId, 'P' lấy | 'D' giao). Việc không có trong dãy nào là việc chờ."""
     routes: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
-    unassigned: dict[str, str] = field(default_factory=dict)   # taskId → lý do
+    unassigned: dict[str, str] = field(default_factory=dict)   # taskId → lý do (điền khi đóng gói kết quả)
 
     def copy(self) -> "Plan":
         return Plan({r: list(ev) for r, ev in self.routes.items()}, dict(self.unassigned))
@@ -78,9 +106,9 @@ class Plan:
 
 @dataclass
 class RouteEval:
-    cost: float
-    meters: float
-    finish_s: float
+    cost: Cost
+    meters: float              # kể cả đoạn về nhà
+    finish_s: float            # lúc về tới nhà
     deliver_s: dict[str, float]
     wait_s: float = 0.0        # thời gian xếp hàng chờ ở điểm lấy hàng (robot khác đang lấy)
 
@@ -90,19 +118,21 @@ class Planner:
         self.cfg = {**DEFAULTS, **(req.get("config") or {})}
         self.dist = req.get("distances") or {}
         now = _parse_time(req.get("now")) or datetime.now(timezone.utc)
-        tasks, robots = req.get("tasks", []), req.get("robots", [])
+        tasks, robots, busy = req.get("tasks", []), req.get("robots", []), req.get("busyRobots") or []
         for name, rows, key in (("taskId", tasks, "taskId"), ("robotId", robots, "robotId")):
             ids = [r[key] for r in rows]
             if len(ids) != len(set(ids)):           # trùng mã → việc bị gộp mất âm thầm (tester bắt được) → từ chối luôn
                 raise ValueError(f"{name} bị trùng: {sorted({i for i in ids if ids.count(i) > 1})}")
         self.tasks = {t["taskId"]: self._task(t, now) for t in tasks}
-        self.bots = {r["robotId"]: self._bot(r) for r in robots}
-        if self.cfg["speedFactor"] <= 0 or any(b.speed <= 0 for b in self.bots.values()):
+        self.bots = {r["robotId"]: self._bot(r, now) for r in robots}
+        self.busy = sorted((self._bot(r, now) for r in busy), key=lambda b: b.id)
+        if self.cfg["speedFactor"] <= 0 or any(b.speed <= 0 for b in [*self.bots.values(), *self.busy]):
             raise ValueError("speed và speedFactor phải > 0")
         self.skipped_bots: dict[str, str] = {}
         self._eval_cache: dict[tuple, RouteEval | None] = {}
-        self._plan_cache: dict[tuple, tuple[float, dict]] = {}
-        self.docks = {t.pickup for t in self.tasks.values()}   # các điểm lấy hàng → phục vụ từng robot một
+        self._seq_cache: dict[tuple, list | None] = {}
+        self._plan_cache: dict[tuple, tuple[Cost, dict, dict]] = {}
+        self.docks = {t.pickup for t in self.tasks.values()}   # các điểm lấy hàng
         self.trace: list[dict] = []        # nhật ký "AI nghĩ gì" từng bước — chỉ để xem, không ảnh hưởng kết quả
         self.tries = 0                     # đã thử bao nhiêu phương án
 
@@ -111,27 +141,25 @@ class Planner:
 
     def _route_str(self, events) -> str:
         return " → ".join(f"{'lấy' if k == 'P' else 'giao'} {t}@"
-                          f"{(self.tasks[t].pickup if k == 'P' else self.tasks[t].dropoff).replace('F2-', '')}"
+                          f"{(self.tasks[t].pickup if k == 'P' else self.tasks[t].dropoff).split('-', 1)[-1]}"
                           for t, k in events) or "(rảnh)"
 
     # ---------- đọc đầu vào
     def _task(self, t: dict, now: datetime) -> Task:
-        prio = str(t.get("priority", "NORMAL")).upper()
-        created = _parse_time(t.get("createdAt")) or now
+        prio = str(t.get("priority") or "NORMAL").upper()
         deadline = _parse_time(t.get("deadline"))
-        if deadline is None:
-            minutes = self.cfg["defaultDeadlineMin"].get(prio, 60.0)
-            deadline = created + timedelta(minutes=minutes)
         return Task(
             id=t["taskId"], priority=prio, robot_type=t["robotType"],
             pickup=t["pickup"], dropoff=t["dropoff"], slots=int(t.get("slots", 1)),
-            deadline_s=(deadline - now).total_seconds(), waited_s=(now - created).total_seconds(),
+            deadline_s=None if deadline is None else (deadline - now).total_seconds(),
             weight=float(self.cfg["priorityWeight"].get(prio, 1.0)),
         )
 
-    def _bot(self, r: dict) -> Bot:
+    def _bot(self, r: dict, now: datetime) -> Bot:
+        free = _parse_time(r.get("availableAt"))
         return Bot(id=r["robotId"], type=r["type"], node=r["node"], battery=float(r.get("battery", 100)),
-                   speed=float(r.get("speed", 1.0)), capacity=max(1, int(r.get("slots", 1))))
+                   speed=float(r.get("speed", 1.0)), capacity=max(1, int(r.get("slots", 1))),
+                   available_s=0.0 if free is None else max(0.0, (free - now).total_seconds()))
 
     def d(self, a: str, b: str) -> float:
         if a == b:
@@ -141,9 +169,21 @@ class Planner:
             v = self.dist.get(b, {}).get(a)
         return math.inf if v is None else float(v)
 
+    def travel(self, bot: Bot, a: str, b: str) -> float:
+        return self.d(a, b) / (bot.speed * self.cfg["speedFactor"])
+
+    def _cost(self, deliver: dict[str, float], meters: float) -> Cost:
+        late = total = 0.0
+        for k, t in deliver.items():
+            task = self.tasks[k]
+            if task.deadline_s is not None:
+                late += task.weight * max(0.0, t - (task.deadline_s + self.cfg["graceSeconds"])) / 60.0
+            total += task.weight * t / 60.0
+        return Cost(late, total + self.cfg["beta"] * meters)
+
     # ---------- chấm điểm một chuyến của một robot
     def evaluate(self, bot_id: str, events: list[tuple[str, str]]) -> RouteEval | None:
-        """Mô phỏng robot chạy dãy sự kiện. Trả None nếu không làm được (quá ngăn, hết pin, không có đường)."""
+        """Mô phỏng robot chạy dãy sự kiện rồi về nhà. Trả None nếu không làm được (quá ngăn, hết pin, không có đường)."""
         key = (bot_id, tuple(events))
         if key in self._eval_cache:
             return self._eval_cache[key]
@@ -156,7 +196,7 @@ class Planner:
         for task_id, kind in events:
             task = self.tasks[task_id]
             node = task.pickup if kind == "P" else task.dropoff
-            if one_pickup:                 # luật backend: lấy hết ở 1 điểm rồi mới đi giao
+            if one_pickup:                 # BR-10: lấy hết ở 1 điểm rồi mới đi giao
                 if kind == "P" and (delivered_any or (first_pickup and node != first_pickup)):
                     break
                 first_pickup = first_pickup or (node if kind == "P" else None)
@@ -175,42 +215,60 @@ class Planner:
             if kind == "D":
                 deliver[task_id] = t
         else:
-            if bot.battery - meters * cfg["batteryPerMeter"] >= cfg["reserveBattery"]:
-                late_pts = sum(max(0.0, deliver[k] - self.tasks[k].deadline_s) / 60.0 * self.tasks[k].weight
-                               for k in deliver)
-                result = RouteEval(late_pts + meters / cfg["metersPerPoint"], meters, t, deliver)
+            home = self.d(here, bot.node)
+            meters += home
+            if not math.isinf(home) and bot.battery - meters * cfg["batteryPerMeter"] >= cfg["reserveBattery"]:
+                result = RouteEval(self._cost(deliver, meters), meters, t + home / (bot.speed * cfg["speedFactor"]), deliver)
         self._eval_cache[key] = result
         return result
 
-    def route_cost(self, bot_id: str, events: list) -> float:
-        if not events:
-            return 0.0
-        e = self.evaluate(bot_id, events)
-        return math.inf if e is None else e.cost
+    def best_sequence(self, bot_id: str, task_ids) -> list[tuple[str, str]] | None:
+        """Một điểm lấy mỗi chuyến: lấy hết rồi giao theo thứ tự tốt nhất (bestSeq: tới 5 việc thì thử mọi thứ tự)."""
+        ids = sorted(task_ids)
+        key = (bot_id, tuple(ids))
+        if key in self._seq_cache:
+            return self._seq_cache[key]
+        pickups = [(x, "P") for x in ids]
+        if len(ids) <= FULL_SEARCH:
+            orders = itertools.permutations(ids)
+        else:
+            orders = [sorted(ids, key=lambda x: (_deadline(self.tasks[x]), -self.tasks[x].weight, x))]
+        best, best_cost = None, INF
+        for order in orders:
+            events = pickups + [(x, "D") for x in order]
+            self.tries += 1
+            e = self.evaluate(bot_id, events)
+            if e is not None and (best is None or e.cost.better(best_cost)):
+                best, best_cost = events, e.cost
+        self._seq_cache[key] = best
+        return best
 
-    def total_cost(self, plan: Plan) -> float:
+    def total_cost(self, plan: Plan) -> Cost:
         return self.plan_evals(plan)[0]
 
-    def plan_evals(self, plan: Plan) -> tuple[float, dict[str, RouteEval]]:
-        """Chấm CẢ KẾ HOẠCH: chạy mô phỏng mọi robot cùng lúc theo thời gian.
-        Hai robot tới cùng một điểm lấy hàng → robot tới sau xếp hàng chờ (pickupOneAtATime).
-        Trả (tổng điểm phạt, {robot: kết quả chuyến}). Có chuyến không làm được → tổng = vô cực."""
+    def plan_evals(self, plan: Plan) -> tuple[Cost, dict[str, RouteEval], dict[str, tuple[float, str | None]]]:
+        """Chấm CẢ KẾ HOẠCH (evaluate của engine.js).
+        Trả (điểm, {robot: kết quả chuyến}, {việc chờ: (giờ giao ước, robot dự kiến)}). Có chuyến không làm được → INF."""
         key = tuple(sorted((b, tuple(ev)) for b, ev in plan.routes.items() if ev))
         if key in self._plan_cache:
             return self._plan_cache[key]
-        cfg, evals = self.cfg, {}
+        evals = {}
         for b, ev in key:
             e = self.evaluate(b, list(ev))
             if e is None:
-                self._plan_cache[key] = (math.inf, {})
+                self._plan_cache[key] = (INF, {}, {})
                 return self._plan_cache[key]
             evals[b] = e
-        if not cfg["pickupOneAtATime"] or len(evals) < 2:
-            result = (sum(e.cost for e in evals.values()), evals)
-            self._plan_cache[key] = result
-            return result
+        if self.cfg["pickupOneAtATime"] and len(evals) >= 2:
+            evals = self._queue_at_docks(key, evals)
+        waiting, wait_cost = self._waiting(plan, evals)
+        total = sum((e.cost for e in evals.values()), ZERO) + wait_cost
+        self._plan_cache[key] = (total, evals, waiting)
+        return self._plan_cache[key]
 
-        # gom dãy sự kiện thành các "lần ghé" (mỗi lần tới một điểm mới)
+    def _queue_at_docks(self, key, evals: dict[str, RouteEval]) -> dict[str, RouteEval]:
+        """Hai robot tới cùng một điểm lấy hàng → robot tới sau xếp hàng chờ robot trước lấy xong."""
+        cfg = self.cfg
         visits: dict[str, list[dict]] = {}
         for b, ev in key:
             bot, here, vs = self.bots[b], self.bots[b].node, []
@@ -218,8 +276,7 @@ class Planner:
                 task = self.tasks[task_id]
                 node = task.pickup if kind == "P" else task.dropoff
                 if node != here or not vs:
-                    travel = self.d(here, node) / (bot.speed * cfg["speedFactor"])
-                    vs.append({"node": node, "travel": travel, "service": True, "pickup": False, "drops": []})
+                    vs.append({"node": node, "travel": self.travel(bot, here, node), "pickup": False, "drops": []})
                     here = node
                 if kind == "P":
                     vs[-1]["pickup"] = True
@@ -236,51 +293,96 @@ class Planner:
             arrive, b, i = heapq.heappop(heap)
             v, st = visits[b][i], state[b]
             start = arrive
-            if v["pickup"] and v["service"] and v["node"] in self.docks:
+            if v["pickup"] and v["node"] in self.docks:
                 start = max(arrive, free_at.get(v["node"], 0.0))
                 free_at[v["node"]] = start + cfg["serviceSeconds"]
                 st["wait"] += start - arrive
-            done = start + (cfg["serviceSeconds"] if v["service"] else 0.0)
+            done = start + cfg["serviceSeconds"]
             for task_id in v["drops"]:
                 st["deliver"][task_id] = done
             st["finish"] = done
             if i + 1 < len(visits[b]):
                 heapq.heappush(heap, (done + visits[b][i + 1]["travel"], b, i + 1))
 
-        total, out = 0.0, {}
+        out = {}
         for b, e in evals.items():
-            st = state[b]
-            late = sum(max(0.0, t - self.tasks[k].deadline_s) / 60.0 * self.tasks[k].weight for k, t in st["deliver"].items())
-            cost = late + e.meters / cfg["metersPerPoint"]
-            out[b] = RouteEval(cost, e.meters, st["finish"], st["deliver"], st["wait"])
-            total += cost
-        self._plan_cache[key] = (total, out)
-        return total, out
+            st, bot = state[b], self.bots[b]
+            back = st["finish"] + self.travel(bot, visits[b][-1]["node"], bot.node)
+            out[b] = RouteEval(self._cost(st["deliver"], e.meters), e.meters, back, st["deliver"], st["wait"])
+        return out
+
+    def _waiting(self, plan: Plan, evals: dict[str, RouteEval]) -> tuple[dict[str, tuple[float, str | None]], Cost]:
+        """Việc chưa có robot: ước giờ giao theo lượt rảnh của robot cùng loại (robot bận → robot rảnh không được giao
+        → robot vừa chạy xong chuyến), mỗi lượt chở 1 việc. Không có robot nào → noRobotSeconds."""
+        cfg = self.cfg
+        assigned = {x for ev in plan.routes.values() for x, _ in ev}
+        waiting = [t for t in self.tasks.values() if t.id not in assigned]
+        if not waiting:
+            return {}, ZERO
+        pool: dict[str, list[list]] = {}
+        for bot in self.busy:
+            pool.setdefault(bot.type, []).append([bot.available_s, bot])
+        for b in sorted(plan.routes):
+            bot = self.bots[b]
+            free = evals[b].finish_s if b in evals else cfg["nextRoundSeconds"]
+            pool.setdefault(bot.type, []).append([free, bot])
+        out, deliver = {}, {}
+        for task in sorted(waiting, key=lambda t: (-t.weight, _deadline(t), t.id)):
+            done, who = cfg["noRobotSeconds"], None
+            for slot in sorted(pool.get(task.robot_type, []), key=lambda s: s[0]):
+                bot = slot[1]
+                go = self.travel(bot, bot.node, task.pickup) + self.travel(bot, task.pickup, task.dropoff)
+                back = self.travel(bot, task.dropoff, bot.node)
+                if not math.isinf(go + back):   # robot không có đường tới thì xét robot rảnh kế tiếp
+                    done, who = slot[0] + go + 2 * cfg["serviceSeconds"], bot.id
+                    slot[0] = done + back
+                    break
+            out[task.id] = (done, who)
+            deliver[task.id] = done
+        return out, self._cost(deliver, 0.0)
 
     # ---------- tìm chỗ nhét tốt nhất cho một việc
     def best_insertion(self, plan: Plan, task_id: str, only: str | None = None):
-        """Thử mọi robot hợp lệ × mọi vị trí lấy × mọi vị trí giao. Trả (tăng_điểm, robot, dãy_mới) tốt nhất."""
+        """Thử mọi robot cùng loại × mọi chỗ đặt việc. Trả (điểm kế hoạch, robot, dãy_mới) tốt nhất; không có → (INF, None, None)."""
         task = self.tasks[task_id]
-        best = (math.inf, None, None)
+        best = (INF, None, None)
         for bot_id in sorted(plan.routes):
             if only and bot_id != only:
                 continue
             if self.bots[bot_id].type != task.robot_type:
                 continue
             ev = plan.routes[bot_id]
-            base = self.total_cost(plan)              # chấm cả kế hoạch: tính cả robot khác phải xếp hàng chờ
             trial = Plan(dict(plan.routes))
-            for i in range(len(ev) + 1):
-                for j in range(i, len(ev) + 1):
-                    cand = ev[:i] + [(task_id, "P")] + ev[i:j] + [(task_id, "D")] + ev[j:]
-                    self.tries += 1
-                    if self.evaluate(bot_id, cand) is None:     # quá ngăn / hết pin / không có đường
-                        continue
-                    trial.routes[bot_id] = cand
-                    delta = self.total_cost(trial) - base
-                    if delta < best[0] - EPS:
-                        best = (delta, bot_id, cand)
+            for cand in self._candidates(bot_id, ev, task_id):
+                trial.routes[bot_id] = cand
+                total = self.total_cost(trial)
+                if total.better(best[0]):
+                    best = (total, bot_id, cand)
         return best
+
+    def _candidates(self, bot_id: str, ev: list, task_id: str):
+        if self.cfg["onePickupPerTrip"]:
+            cand = self.best_sequence(bot_id, {x for x, _ in ev} | {task_id})
+            if cand is not None:
+                yield cand
+            return
+        for i in range(len(ev) + 1):
+            for j in range(i, len(ev) + 1):
+                cand = ev[:i] + [(task_id, "P")] + ev[i:j] + [(task_id, "D")] + ev[j:]
+                self.tries += 1
+                if self.evaluate(bot_id, cand) is not None:     # quá ngăn / hết pin / không có đường
+                    yield cand
+
+    def _without(self, plan: Plan, task_id: str) -> Plan:
+        trial = plan.copy()
+        owner = self._owner(plan, task_id)
+        if owner is not None:
+            rest = {x for x, _ in plan.routes[owner] if x != task_id}
+            if self.cfg["onePickupPerTrip"] and rest:
+                trial.routes[owner] = self.best_sequence(owner, rest)
+            else:
+                trial.routes[owner] = [e for e in plan.routes[owner] if e[0] != task_id]
+        return trial
 
     # ---------- bước 1: lọc
     def step1_filter(self) -> Plan:
@@ -296,19 +398,18 @@ class Planner:
 
     # ---------- bước 2: chia nháp
     def step2_greedy(self, plan: Plan) -> Plan:
-        order = sorted(self.tasks.values(), key=lambda t: (-t.weight, t.deadline_s, -t.waited_s, t.id))
+        order = sorted(self.tasks.values(), key=lambda t: (_deadline(t), -t.weight, t.id))
         for task in order:
-            before = self.tries
-            delta, bot_id, cand = self.best_insertion(plan, task.id)
-            if bot_id is None:
-                plan.unassigned[task.id] = self._why_unassigned(task, plan)
-                self._log("2-NHÁP", f"{task.id}: không nhét được — {plan.unassigned[task.id]}")
+            before, current = self.tries, self.total_cost(plan)
+            total, bot_id, cand = self.best_insertion(plan, task.id)
+            if bot_id is None or not total.better(current):
+                self._log("2-NHÁP", f"{task.id}: để chờ lượt sau ({current.text()})")
             else:
                 plan.routes[bot_id] = cand
-                self._log("2-NHÁP", f"{task.id} ({task.priority}, hạn {task.deadline_s:.0f}s): thử "
-                                    f"{self.tries - before} chỗ → rẻ nhất là {bot_id}, điểm phạt +{delta:.3f}. "
+                self._log("2-NHÁP", f"{task.id} ({task.priority}, hạn {_deadline_text(task)}): thử "
+                                    f"{self.tries - before} chỗ → tốt nhất là {bot_id} ({total.text()}). "
                                     f"{bot_id}: {self._route_str(cand)}")
-        self._log("2-NHÁP", f"XONG bản nháp: tổng điểm phạt {self.total_cost(plan):.3f}")
+        self._log("2-NHÁP", f"XONG bản nháp: {self.total_cost(plan).text()}")
         return plan
 
     def _why_unassigned(self, task: Task, plan: Plan) -> str:
@@ -317,49 +418,44 @@ class Planner:
             return f"không có robot loại {task.robot_type} đang rảnh → chờ lượt chia sau"
         if not any(b.id in plan.routes for b in same_type):
             return "robot cùng loại đều không đủ pin"
-        return "không nhét được: quá số ngăn, không đủ pin cho cả chuyến, hoặc không có đường"
+        if self.best_insertion(plan, task.id)[1] is None:
+            return "không xếp được vào chuyến nào: hết ngăn, khác điểm lấy hàng (BR-10) hoặc không có đường"
+        return "chờ lượt sau: xếp vào chuyến bây giờ làm việc gấp hơn bị trễ hoặc giao muộn hơn"
 
     # ---------- bước 3: sửa dần
     def step3_improve(self, plan: Plan) -> tuple[Plan, dict]:
         stats = {"relocate": 0, "swap": 0, "rounds": 0, "timeUp": False}
         stop_at = time.perf_counter() + float(self.cfg["timeLimitSeconds"])
         improved = True
-        while improved:
+        while improved and stats["rounds"] < int(self.cfg["maxRounds"]):
             improved = False
             stats["rounds"] += 1
             if time.perf_counter() > stop_at:
                 stats["timeUp"] = True
                 break
-            # (a) việc chưa ai nhận: thử nhét lại (có thể bước trước đã mở ra chỗ trống)
-            for task_id in sorted(plan.unassigned):
-                delta, bot_id, cand = self.best_insertion(plan, task_id)
-                if bot_id is not None:
-                    plan.routes[bot_id] = cand
-                    del plan.unassigned[task_id]
-                    improved = True
-            # (b) CHUYỂN: nhấc 1 việc ra, nhét vào chỗ tốt nhất (robot khác hoặc vị trí khác)
-            for task_id in self._assigned(plan):
+            # (a) CHUYỂN: nhấc 1 việc ra, đặt vào chỗ tốt nhất (robot khác, vị trí khác, hoặc về hàng chờ)
+            for task_id in sorted(self.tasks):
                 if time.perf_counter() > stop_at:          # hết giờ giữa vòng → dừng ngay (tester bắt được: 1 vòng có thể > 4 s)
                     stats["timeUp"] = True
                     break
-                owner = self._owner(plan, task_id)
-                old = plan.routes[owner]
-                without = [e for e in old if e[0] != task_id]
-                trial = plan.copy()
-                trial.routes[owner] = without
-                saved = self.total_cost(plan) - self.total_cost(trial)
-                delta, bot_id, cand = self.best_insertion(trial, task_id)
-                if bot_id is not None and delta < saved - EPS:
+                owner, current = self._owner(plan, task_id), self.total_cost(plan)
+                trial = self._without(plan, task_id)
+                total, bot_id, cand = self.best_insertion(trial, task_id)
+                if owner is not None and self.total_cost(trial).better(total):
+                    total, bot_id, cand = self.total_cost(trial), None, None
+                if not total.better(current):
+                    continue
+                if bot_id is None:
+                    move = f"ĐỂ {task_id} chờ lượt sau (bỏ khỏi {owner})"
+                else:
                     trial.routes[bot_id] = cand
                     move = (f"DỜI {task_id} sang vị trí khác trong chuyến {owner}" if bot_id == owner
-                            else f"CHUYỂN {task_id}: {owner} → {bot_id}")
-                    self._log("3-SỬA", f"{move}. Tổng điểm phạt "
-                                       f"{self.total_cost(plan):.3f} → {self.total_cost(trial):.3f} (giảm → GIỮ). "
-                                       f"{bot_id}: {self._route_str(cand)}")
-                    plan = trial
-                    stats["relocate"] += 1
-                    improved = True
-            # (c) ĐỔI CHÉO: việc x của robot A ↔ việc y của robot B
+                            else f"CHUYỂN {task_id}: {owner or 'hàng chờ'} → {bot_id}")
+                self._log("3-SỬA", f"{move}. {current.text()} → {total.text()} (tốt hơn → GIỮ)")
+                plan = trial
+                stats["relocate"] += 1
+                improved = True
+            # (b) ĐỔI CHÉO: việc x của robot A ↔ việc y của robot B
             assigned = self._assigned(plan)
             for a_idx, x in enumerate(assigned):
                 if time.perf_counter() > stop_at:
@@ -370,9 +466,7 @@ class Planner:
                     if ra == rb or self.tasks[x].robot_type != self.tasks[y].robot_type:
                         continue
                     before = self.total_cost(plan)
-                    trial = plan.copy()
-                    trial.routes[ra] = [e for e in trial.routes[ra] if e[0] != x]
-                    trial.routes[rb] = [e for e in trial.routes[rb] if e[0] != y]
+                    trial = self._without(self._without(plan, x), y)
                     _, b1, c1 = self.best_insertion(trial, x, only=rb)
                     if b1 is None:
                         continue
@@ -382,22 +476,20 @@ class Planner:
                         continue
                     trial.routes[ra] = c2
                     after = self.total_cost(trial)
-                    if after < before - EPS:
-                        self._log("3-SỬA", f"ĐỔI CHÉO {x} ({ra}) ↔ {y} ({rb}). Tổng điểm phạt "
-                                           f"{self.total_cost(plan):.3f} → {self.total_cost(trial):.3f} (giảm → GIỮ)")
+                    if after.better(before):
+                        self._log("3-SỬA", f"ĐỔI CHÉO {x} ({ra}) ↔ {y} ({rb}). {before.text()} → {after.text()} (tốt hơn → GIỮ)")
                         plan = trial
                         stats["swap"] += 1
                         improved = True
-        self._log("3-SỬA", f"DỪNG sau {stats['rounds']} vòng: vòng cuối thử hết mà không giảm được nữa. "
-                           f"Tổng điểm phạt {self.total_cost(plan):.3f}")
+        self._log("3-SỬA", f"DỪNG sau {stats['rounds']} vòng: {self.total_cost(plan).text()}")
         return plan, stats
 
     def _assigned(self, plan: Plan) -> list[str]:
         return sorted({e[0] for ev in plan.routes.values() for e in ev})
 
     @staticmethod
-    def _owner(plan: Plan, task_id: str) -> str:
-        return next(r for r, ev in plan.routes.items() if any(e[0] == task_id for e in ev))
+    def _owner(plan: Plan, task_id: str) -> str | None:
+        return next((r for r, ev in plan.routes.items() if any(e[0] == task_id for e in ev)), None)
 
     # ---------- chạy cả 4 bước
     def solve(self, improve: bool = True) -> dict:
@@ -411,7 +503,7 @@ class Planner:
     # ---------- bước 4: đóng gói kết quả
     def _output(self, draft, draft_cost, plan, cost, stats, elapsed, improved) -> dict:
         plans, explain = [], []
-        _, evals = self.plan_evals(plan)
+        _, evals, waiting = self.plan_evals(plan)
         for bot_id in sorted(plan.routes):
             ev = plan.routes[bot_id]
             if not ev:
@@ -424,33 +516,27 @@ class Planner:
                 "distanceM": round(e.meters, 1),
                 "finishInSec": round(e.finish_s),
                 "queueWaitSec": round(e.wait_s),          # chờ ở điểm lấy hàng vì robot khác đang lấy
-                "cost": round(e.cost, 3),
+                "cost": e.cost.out(),
             })
             for task_id in sorted(e.deliver_s, key=e.deliver_s.get):
-                task = self.tasks[task_id]
-                eta, late = e.deliver_s[task_id], max(0.0, e.deliver_s[task_id] - task.deadline_s)
                 mates = sorted({x[0] for x in ev} - {task_id})
-                explain.append({
-                    "taskId": task_id, "robotId": bot_id, "priority": task.priority,
-                    "etaSec": round(eta), "deadlineInSec": round(task.deadline_s), "lateSec": round(late),
-                    "text": (f"{task_id} ({ {'URGENT': 'GẤP', 'HIGH': 'cao'}.get(task.priority, 'thường')}) → {bot_id}"
-                             + (f", gom chung với {', '.join(mates)}" if mates else "")
-                             + (f", xếp hàng chờ lấy hàng ~{e.wait_s:.0f}s" if e.wait_s >= 1 else "")
-                             + f"; giao sau ~{eta / 60:.1f} phút, hạn còn {task.deadline_s / 60:.1f} phút"
-                             + (f" → TRỄ {late / 60:.1f} phút" if late > 0 else " → kịp")),
-                })
-        late_count = sum(1 for x in explain if x["lateSec"] > 0)
-        gain = 0.0 if draft_cost <= EPS else (draft_cost - cost) / draft_cost * 100
+                explain.append(self._explain(task_id, bot_id, e.deliver_s[task_id],
+                                             (f", gom chung với {', '.join(mates)}" if mates else "")
+                                             + (f", xếp hàng chờ lấy hàng ~{e.wait_s:.0f}s" if e.wait_s >= 1 else "")))
+        for task_id in sorted(waiting, key=lambda k: (waiting[k][0], k)):
+            plan.unassigned[task_id] = self._why_unassigned(self.tasks[task_id], plan)
+            explain.append(self._explain(task_id, None, waiting[task_id][0], f" ({plan.unassigned[task_id]})"))
+        gain = _gain(draft_cost, cost)
         return {
             "plans": plans,
             "unassigned": [{"taskId": k, "reason": v} for k, v in sorted(plan.unassigned.items())],
             "skippedRobots": [{"robotId": k, "reason": v} for k, v in sorted(self.skipped_bots.items())],
             "explain": explain,
             "score": {
-                "draft": round(draft_cost, 3),           # bản nháp = luật "gấp trước, chỗ rẻ nhất"
-                "final": round(cost, 3),                 # sau khi AI sửa dần
+                "draft": draft_cost.out(),               # bản nháp = "hạn sớm trước, chỗ tốt nhất"
+                "final": cost.out(),                     # sau khi AI sửa dần
                 "improvementPct": round(gain, 1),
-                "lateTasks": late_count,
+                "lateTasks": sum(1 for x in explain if x["lateSec"] > 0),
                 "draftLateTasks": self._late_count(draft),
                 **self._totals(draft, "draft"),
                 **self._totals(plan, "final"),
@@ -460,16 +546,35 @@ class Planner:
             "trace": self.trace,     # từng bước AI nghĩ (để Operator/hội đồng xem; backend có thể bỏ qua)
         }
 
+    def _explain(self, task_id: str, bot_id: str | None, eta: float, extra: str) -> dict:
+        task = self.tasks[task_id]
+        late = self._late_s(task, eta)
+        due = "không có hạn" if task.deadline_s is None else f"hạn còn {task.deadline_s / 60:.1f} phút"
+        return {
+            "taskId": task_id, "robotId": bot_id, "priority": task.priority, "etaSec": round(eta),
+            "deadlineInSec": None if task.deadline_s is None else round(task.deadline_s), "lateSec": round(late),
+            "text": (f"{task_id} ({PRIORITY_TEXT.get(task.priority, 'thường')}) → {bot_id or 'chờ lượt sau'}{extra}"
+                     f"; giao sau ~{eta / 60:.1f} phút, {due}"
+                     + (f" → TRỄ {late / 60:.1f} phút" if late > 0 else " → kịp")),
+        }
+
+    def _late_s(self, task: Task, eta: float) -> float:
+        """Trễ tính từ hạn, nhưng giao trong GRACE sau hạn vẫn là kịp (reasonFor của engine.js)."""
+        if task.deadline_s is None or eta < task.deadline_s + self.cfg["graceSeconds"]:
+            return 0.0
+        return eta - task.deadline_s
+
     def _totals(self, plan: Plan, prefix: str) -> dict:
-        """Tổng mét chạy và thời điểm robot cuối cùng xong việc — backend lưu để so AI với luật."""
+        """Tổng mét chạy và lúc robot cuối cùng về nhà — backend lưu để so AI với luật."""
         evals = list(self.plan_evals(plan)[1].values())
         return {f"{prefix}DistanceM": round(sum(e.meters for e in evals), 1),
                 f"{prefix}FinishSec": round(max((e.finish_s for e in evals), default=0)),
                 f"{prefix}QueueWaitSec": round(sum(e.wait_s for e in evals))}
 
     def _late_count(self, plan: Plan) -> int:
-        return sum(1 for e in self.plan_evals(plan)[1].values()
-                   for k, t in e.deliver_s.items() if t > self.tasks[k].deadline_s)
+        _, evals, waiting = self.plan_evals(plan)
+        etas = [(k, t) for e in evals.values() for k, t in e.deliver_s.items()] + [(k, w[0]) for k, w in waiting.items()]
+        return sum(1 for k, t in etas if self._late_s(self.tasks[k], t) > 0)
 
     def _stops(self, events: list[tuple[str, str]]) -> list[dict]:
         """Dãy sự kiện → điểm dừng. Hai sự kiện liền nhau cùng điểm, cùng hành động thì gộp làm một."""
@@ -483,6 +588,23 @@ class Planner:
             else:
                 stops.append({"seq": len(stops) + 1, "nodeId": node, "action": action, "taskIds": [task_id]})
         return stops
+
+
+def _deadline(task: Task) -> float:
+    return 1e9 if task.deadline_s is None else task.deadline_s
+
+
+def _deadline_text(task: Task) -> str:
+    return "không có" if task.deadline_s is None else f"{task.deadline_s:.0f}s"
+
+
+def _gain(draft: Cost, final: Cost) -> float:
+    """% cải thiện: theo phút trễ nếu bản nháp có trễ, không thì theo tổng."""
+    if draft.late > EPS:
+        return (draft.late - final.late) / draft.late * 100
+    if draft.sum > EPS and not math.isinf(draft.sum):
+        return (draft.sum - final.sum) / draft.sum * 100
+    return 0.0
 
 
 def _parse_time(s):

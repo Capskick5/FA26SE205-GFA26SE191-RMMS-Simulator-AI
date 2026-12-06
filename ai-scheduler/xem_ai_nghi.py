@@ -5,7 +5,7 @@
 
 In ra 3 phần:
   A. BẰNG CHỨNG LÀ CODE: file nào, dùng thư viện gì (không có thư viện mạng/AI), chạy 2 lần ra y hệt nhau
-  B. NHẬT KÝ SUY NGHĨ: lọc → nháp → sửa dần, từng quyết định kèm điểm phạt
+  B. NHẬT KÝ SUY NGHĨ: lọc → nháp → sửa dần, từng quyết định kèm điểm (trễ, tổng)
   C. KẾT QUẢ: robot nào chạy những điểm nào; luật so với AI
 """
 import ast
@@ -97,10 +97,12 @@ def main():
         print(f"  {p['robotId']:<7} {p['distanceM']:>6} m, xong sau {p['finishInSec']:>4} s: "
               + " → ".join(f"{s['nodeId'].replace('F2-', '')}({'lấy' if s['action'] == 'PICKUP' else 'giao'} "
                            f"{','.join(s['taskIds'])})" for s in p["stops"]))
+    for u in out1["unassigned"]:
+        print(f"  {u['taskId']:<7} chờ lượt sau: {u['reason']}")
     s = out1["score"]
-    print(f"\n  LUẬT (bản nháp): điểm phạt {s['draft']:<6} | việc trễ {s['draftLateTasks']} | "
+    print(f"\n  LUẬT (bản nháp): trễ {s['draft']['late']:<7} tổng {s['draft']['sum']:<8} | việc trễ {s['draftLateTasks']} | "
           f"{s.get('draftDistanceM', '?')} m")
-    print(f"  AI (sửa dần)   : điểm phạt {s['final']:<6} | việc trễ {s['lateTasks']} | "
+    print(f"  AI (sửa dần)   : trễ {s['final']['late']:<7} tổng {s['final']['sum']:<8} | việc trễ {s['lateTasks']} | "
           f"{s.get('finalDistanceM', '?')} m   → giảm {s['improvementPct']}%")
 
 

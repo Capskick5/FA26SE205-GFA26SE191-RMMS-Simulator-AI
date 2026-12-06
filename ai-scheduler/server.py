@@ -67,7 +67,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(500, {"error": str(e)})
         s = out["score"]
         print(f"/plan: {len(req.get('tasks', []))} việc, {len(req.get('robots', []))} robot → "
-              f"điểm phạt nháp {s['draft']} → AI {s['final']} (-{s['improvementPct']}%), "
+              f"nháp (trễ {s['draft']['late']}, tổng {s['draft']['sum']}) → AI (trễ {s['final']['late']}, "
+              f"tổng {s['final']['sum']}) (-{s['improvementPct']}%), "
               f"trễ {s['draftLateTasks']} → {s['lateTasks']}, {out['meta']['elapsedMs']} ms", flush=True)
         self._send(200, out)
 
