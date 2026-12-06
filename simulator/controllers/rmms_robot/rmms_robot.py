@@ -19,6 +19,7 @@ import os
 import queue
 import sys
 import time
+from collections import OrderedDict
 from datetime import datetime, timezone
 
 from controller import Robot
@@ -308,8 +309,9 @@ class RmmsRobot:
         self.low_warned = False            # đã báo pin yếu chưa (báo 1 lần)
         self.synced = False                # chưa nhận trạng thái đầu (INIT) từ backend, xem contracts/mqtt.md mục 2c
         self.sent_status = None            # trạng thái của tin state gần nhất
-        self.done_cmds = set()             # commandId đã làm (backend có thể gửi trùng)
+        self.done_cmds = OrderedDict()     # commandId → lệnh, 200 cái gần nhất (backend có thể gửi trùng)
         self.obstacle_until = None         # FAULT OBSTACLE N: tới mốc giờ này robot tự vượt được vật cản
+        self.force_charge = False          # lệnh CHARGE: về trạm thì sạc, kể cả pin còn cao
 
     def event(self, payload):
         self.radio.send_event({"orderId": self.order_id, **payload})
@@ -438,6 +440,28 @@ class RmmsRobot:
         print(f"[{self.rid}] THÊM điểm dừng {seq} {add.get('action')} tại {add['nodeId']} cho {self.order_id} "
               f"(việc {add.get('taskIds', [])})", flush=True)
 
+    def skip_stops(self, o):
+        """SKIP: bỏ các điểm dừng stopSeqs của lệnh đang chạy, tìm lại đường qua các điểm còn lại (hết điểm thì về trạm)."""
+        seqs = set(o.get("stopSeqs") or [])
+        if not self.order_id or o.get("orderId") != self.order_id or not seqs:
+            print(f"[{self.rid}] Bỏ qua SKIP của lệnh {o.get('orderId')} (đang chạy {self.order_id})", flush=True)
+            return
+        left = [p[3] for p in self.path[self.i:] if p[3] is not None and p[3] not in seqs]
+        if self.status == "AT_STOP" and self.at_stop in seqs:
+            self.status, self.at_stop, self.wait = "MOVING", None, None
+        for s in seqs:
+            self.stop_info.pop(s, None)
+        print(f"[{self.rid}] BỎ điểm dừng {sorted(seqs)} của {self.order_id}", flush=True)
+        if self.status == "AT_STOP":                     # đang chờ ở điểm khác: chỉ thay phần đường sau điểm này
+            rest = self.path_from_order({"stops": [self.stop_info[s] for s in left if s != self.at_stop and s in self.stop_info]},
+                                        start=self.path[self.i][0])
+            self.path = self.path[:self.i + 1] + rest
+            return
+        self.path = self.path_from_order({"stops": [self.stop_info[s] for s in left if s in self.stop_info]})
+        self.i = 0
+        if not self.path and self.status in ("MOVING", "RETURNING"):
+            self.go_home()
+
     # ---- vị trí ----------------------------------------------------------
     def sense(self):
         gx, gy, _ = self.gps.getValues()
@@ -451,17 +475,17 @@ class RmmsRobot:
         return moved if moved < 1.0 else 0.0
 
     # ---- lệnh ------------------------------------------------------------
-    def path_from_order(self, o):
+    def path_from_order(self, o, start=None):
         if o.get("path"):                             # backend đã tính đường → đi đúng như vậy
             return [(p.get("nodeId", "?"), float(p["x"]), float(p["y"]), p.get("stopSeq")) for p in o["path"]]
-        cur = self.map.nearest(self.x, self.y)        # chỉ có điểm dừng → tạm tự tìm đường trong bản đồ
+        cur = start or self.map.nearest(self.x, self.y)   # chỉ có điểm dừng → tạm tự tìm đường trong bản đồ
         out = []
         for s in sorted(o.get("stops", []), key=lambda s: s.get("seq", 0)):
             nodes = self.map.route(cur, s["nodeId"])
             for k, nid in enumerate(nodes):
                 if out and out[-1][0] == nid:
                     continue
-                if not out and math.dist((self.x, self.y), self.map.xy[nid]) < 0.3:
+                if not out and (nid == start or start is None and math.dist((self.x, self.y), self.map.xy[nid]) < 0.3):
                     continue
                 x, y = self.map.xy[nid]
                 out.append((nid, x, y, s.get("seq") if k == len(nodes) - 1 else None))
@@ -476,22 +500,36 @@ class RmmsRobot:
             return
         cmd = str(o.get("command", "")).upper()
         cid = o.get("commandId")
+        name = cmd or "ORDER"
         if cid:                                         # backend gửi "ít nhất 1 lần" → có thể trùng, bỏ lệnh đã làm
-            if cid in self.done_cmds:
+            if cid in self.done_cmds:                   # chỉ báo lại COMMAND_DONE: tin trước có thể đã mất, backend gửi lại
+                self.event({"type": "COMMAND_DONE", "command": self.done_cmds[cid], "commandId": cid})
                 return
-            self.done_cmds.add(cid)
+            self.done_cmds[cid] = name
+            while len(self.done_cmds) > 200:
+                self.done_cmds.popitem(last=False)
+        self.do(o, cmd)
+        if cid:                                         # mọi lệnh có commandId (cả order) đều trả COMMAND_DONE
+            self.event({"type": "COMMAND_DONE", "command": name, "commandId": cid})
+
+    def do(self, o, cmd):
         if cmd == "STOP":                               # DỪNG KHẨN (nút đỏ của Operator): đứng yên, GIỮ lệnh đang dở
             if self.error != "OPERATOR_STOP":
                 self.before_error = self.status if self.status != "ERROR" else self.before_error
                 self.status, self.error = "ERROR", "OPERATOR_STOP"
                 self.drive.stop()
                 print(f"[{self.rid}] DỪNG KHẨN theo lệnh Operator", flush=True)
-            self.event({"type": "COMMAND_DONE", "command": "STOP", "commandId": cid})
             return
         if "addStop" in o:                              # lệnh RETURN của backend (topic command)
             self.add_stop(o)
-            if cmd:
-                self.event({"type": "COMMAND_DONE", "command": cmd, "commandId": cid})
+            return
+        if cmd == "SKIP":                               # backend bỏ điểm giao (đi một phần): không ghé các điểm này nữa
+            self.skip_stops(o)
+            return
+        if cmd == "CHARGE":                             # về trạm sạc ngay (Operator bấm Sạc, hoặc giao tay xong → về sạc)
+            self.path, self.i, self.order_id, self.wait, self.at_stop, self.obstacle_until = [], 0, None, None, None, None
+            self.error, self.before_error, self.force_charge = None, None, True
+            self.go_home()
             return
         if cmd == "BUTTON":                             # y tá bấm nút trên robot: "đã lấy xong, đi đi" (A2)
             if self.wait and not self.wait["load"]:
@@ -504,7 +542,6 @@ class RmmsRobot:
             if self.error == "OPERATOR_STOP":
                 self.status, self.error = self.before_error or "IDLE", None
                 print(f"[{self.rid}] Hết dừng khẩn → {self.status}", flush=True)
-            self.event({"type": "COMMAND_DONE", "command": "RESUME", "commandId": cid})
             return
         if cmd == "INIT":                               # trạng thái đầu theo database; chỉ nhận một lần, khi chưa làm gì
             if not self.synced:
@@ -514,11 +551,10 @@ class RmmsRobot:
                 self.synced = True
                 print(f"[{self.rid}] INIT từ backend: pin {self.battery:.0f}%, {self.status}", flush=True)
                 self.send_state()
-            self.event({"type": "COMMAND_DONE", "command": "INIT", "commandId": cid})
             return
         if cmd == "CANCEL":                             # huỷ chuyến (cả khi đang dừng khẩn hoặc báo lỗi): đứng yên, hết lỗi
             self.path, self.i, self.order_id, self.wait, self.obstacle_until = [], 0, None, None, None
-            self.status, self.error, self.before_error = "IDLE", None, None
+            self.status, self.error, self.before_error, self.force_charge = "IDLE", None, None, False
             self.drive.stop()
             print(f"[{self.rid}] Huỷ lệnh, đứng yên", flush=True)
             return
@@ -562,6 +598,9 @@ class RmmsRobot:
                 self.wait["timeout"] = self.wait["left"]
                 print(f"[{self.rid}] Operator cho chờ thêm {self.wait['left']:.0f} s", flush=True)
             return
+        if o.get("orderId") and o.get("orderId") == self.order_id:   # gửi lại đúng chuyến đang chạy: không chạy lại từ đầu
+            print(f"[{self.rid}] Bỏ qua lệnh {self.order_id} gửi lại", flush=True)
+            return
         try:
             path = self.path_from_order(o)
         except (KeyError, ValueError) as e:
@@ -575,7 +614,7 @@ class RmmsRobot:
         self.task_slot = {c["taskId"]: int(c["slot"]) for c in o.get("compartments", []) if c.get("taskId")}
         self.task_item = {c["taskId"]: c.get("item") for c in o.get("compartments", []) if c.get("taskId")}
         self.stop_info = {s.get("seq"): s for s in o.get("stops", [])}
-        self.status = "MOVING"
+        self.status, self.force_charge = "MOVING", False
         self.synced = True                             # đã nhận việc thì không nhận INIT nữa
         kind = "path (backend tính đường)" if o.get("path") else "stops (robot tự tìm đường)"
         print(f"[{self.rid}] NHẬN LỆNH {self.order_id} kiểu {kind}: "
@@ -643,7 +682,8 @@ class RmmsRobot:
         """Pin ≤ 15%: báo BATTERY_LOW một lần. Pin ≤ 10% khi đang làm việc: DỪNG TẠI CHỖ, báo BATTERY_CRITICAL
         (hàng vẫn trong ngăn) → backend/Operator quyết: cứu tại chỗ (RECOVER) hay giao việc cho robot khác.
         Trả True nếu vừa dừng vì pin."""
-        working = self.status in ("MOVING", "AT_STOP", "RETURNING")
+        # Đang về sạc theo lệnh CHARGE thì không dừng vì pin: robot pin thấp vẫn phải tự về được trạm.
+        working = self.status in ("MOVING", "AT_STOP") or (self.status == "RETURNING" and not self.force_charge)
         if working and self.battery <= BATTERY_LOW and not self.low_warned:
             self.low_warned = True
             print(f"[{self.rid}] PIN YẾU {self.battery:.0f}% (≤ {BATTERY_LOW}%)", flush=True)
@@ -665,8 +705,8 @@ class RmmsRobot:
             return
         self.drive.stop()
         if self.status == "RETURNING":
-            self.status = "CHARGING" if self.battery < 95 else "IDLE"
-            self.order_id = None
+            self.status = "CHARGING" if self.battery < 95 or self.force_charge else "IDLE"
+            self.order_id, self.force_charge = None, False
             print(f"[{self.rid}] Đã về trạm, {'sạc pin' if self.status == 'CHARGING' else 'sẵn sàng'}", flush=True)
         else:
             self.go_home()

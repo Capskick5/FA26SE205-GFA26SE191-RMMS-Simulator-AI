@@ -1,4 +1,4 @@
-# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v0.8, 06/12/2026)
+# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v0.9, 06/12/2026)
 
 Robot (Webots hôm nay, robot thật sau này) và Backend chỉ nói chuyện qua Mosquitto bằng các topic dưới đây.
 Hai bên làm đúng file này thì không cần biết code của nhau. **Đổi gì ở đây phải báo cả hai bên.**
@@ -30,10 +30,15 @@ bấm thì robot tự đi sau `departSec` (A2), bước chờ mới `DEPARTING`,
 hết giờ thì chờ Operator mãi (A5), `PICKUP_FAILED` chỉ còn để tương thích. Điểm `RETURN` (A10) thêm vào chuyến đang chạy bằng lệnh
 `RETURN` có `addStop`. Lệnh giả lập `FAULT OBSTACLE`. Robot tự sạc thì backend theo (mục 4). Backend tự tạo sự cố từ event (mục 2d).
 
+**v0.9 (06/12, phiên 6c):** **mọi** lệnh có `commandId` đều trả `COMMAND_DONE`, kể cả `order` (thêm `commandId`, trả `command: "ORDER"`).
+Gặp lại `commandId` đã làm thì không làm lại, chỉ gửi lại `COMMAND_DONE`; `order` trùng `orderId` đang chạy thì không chạy lại từ đầu.
+Backend đánh dấu outbox đã giao theo `COMMAND_DONE` và gửi lại khi quá hạn (mục 2e). Lệnh mới `CHARGE` (về trạm sạc) và `SKIP`
+(bỏ điểm giao của chuyến đang chạy).
+
 | Topic | Chiều | Khi nào | QoS / retain |
 |---|---|---|---|
 | `rmms/v1/{robotId}/order` | Backend → Robot | khi giao chuyến, huỷ, xác nhận, chờ thêm | 1 / không |
-| `rmms/v1/{robotId}/command` | Backend → Robot | Operator bấm dừng khẩn / cho chạy lại (`STOP`, `RESUME`); trạng thái đầu (`INIT`); xử lý sự cố (`CANCEL`, `CONFIRM`, `EXTEND`, `FAULT`, v0.7); thêm điểm `RETURN` (v0.8). Y tá giả bấm nút `BUTTON` (v0.8) | 1 / không |
+| `rmms/v1/{robotId}/command` | Backend → Robot | Operator bấm dừng khẩn / cho chạy lại (`STOP`, `RESUME`); trạng thái đầu (`INIT`); xử lý sự cố (`CANCEL`, `CONFIRM`, `EXTEND`, `FAULT`, v0.7); thêm điểm `RETURN` (v0.8); về sạc `CHARGE`, bỏ điểm `SKIP` (v0.9). Y tá giả bấm nút `BUTTON` (v0.8) | 1 / không |
 | `rmms/v1/{robotId}/state` | Robot → Backend | mỗi 1 giây (giờ thật) và ngay khi đổi trạng thái | 0 / không |
 | `rmms/v1/{robotId}/event` | Robot → Backend | khi có chuyện xảy ra một lần (cảm biến ngăn đổi, hết giờ chờ...) | 1 / không |
 | `rmms/v1/{robotId}/connection` | Robot → Backend | khi kết nối; mất điện thì Mosquitto tự gửi (last will) | 1 / **có** |
@@ -46,6 +51,7 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
 ```json
 {
   "orderId": "T-0012",
+  "commandId": "8c1d…",
   "robotId": "MED-01",
   "mapVersionId": "…",
   "stops": [
@@ -65,6 +71,8 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
 ```
 
 - `stops`, `compartments`: **đã có** trong code backend (Hải, 20/11).
+- `commandId` (v0.9): mã dòng outbox; robot trả `COMMAND_DONE {command: "ORDER", commandId}` khi nhận. Gửi lại cùng `commandId`
+  hoặc cùng `orderId` với chuyến đang chạy thì robot không chạy lại, chỉ trả lại `COMMAND_DONE`.
 - `path`: **ĐỀ XUẤT THÊM** — mọi điểm robot đi qua theo đường Dijkstra backend tính; điểm dừng có `stopSeq` khớp `stops.seq`.
   Robot Webots hiện đọc được cả lệnh **không có** `path` (khi đó robot tạm tự tìm đường trên bản đồ).
 
@@ -91,6 +99,8 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
 | `{ "command": "FAULT", "fault": "OBSTACLE", "seconds": 12 }` | **chỉ để test/demo** (v0.8) | đứng yên, `status: ERROR`, `error: OBSTACLE`. `seconds > 0`: tự vượt sau bấy nhiêu giây, gửi `RECOVERED {error: OBSTACLE}` rồi chạy tiếp; `0`: chờ `RESUME`, `RECOVER` hoặc `CANCEL` |
 | `{ "command": "BUTTON", "robotId": "MED-01" }` | y tá bấm nút trên robot (v0.8; y tá giả gửi) | điểm giao, ngăn đã trống: đi ngay (`STOP_DONE` có `button: true`) |
 | `{ "command": "RETURN", "orderId": "CH-100", "addStop": { "seq": 3, "nodeId": "F2-PHARM", "action": "RETURN", "taskIds": ["NV-0101"], "timeoutSec": 60 } }` | backend, khi điểm giao cuối xong mà còn hàng giao hụt trên robot (v0.8) | xem dưới |
+| `{ "command": "CHARGE", "robotId": "MED-01" }` | Operator bấm "Sạc"; sự cố: "Giao tay xong, robot về sạc", "Sạc" (v0.9) | bỏ lệnh đang có, xoá lỗi, `RETURNING` về trạm (không dừng vì pin thấp trên đường), tới trạm thì luôn `CHARGING` (pin ≥ 95% thì sang `IDLE` ngay bước sau) |
+| `{ "command": "SKIP", "orderId": "CH-100", "stopSeqs": [3, 4] }` | backend, khi bỏ điểm giao của chuyến đang chạy ("Đi với phần đã có", v0.9) | không ghé các điểm đó, tìm lại đường qua các điểm còn lại; hết điểm thì về trạm. `orderId` khác chuyến đang chạy thì bỏ qua |
 
 **`addStop` (lệnh `RETURN`, v0.8).** Robot nhận khi `orderId` trùng lệnh đang chạy, kể cả khi đã xong điểm cuối và đang `RETURNING`:
 - đang ở điểm dừng cuối hoặc đang tới đó: nối đường tới `nodeId` sau điểm cuối;
@@ -217,7 +227,7 @@ Chỉ backend đổi; robot luôn dùng mét.
 | `BATTERY_LOW` | `battery, orderId` | pin ≤ 15% khi đang làm việc |
 | `BATTERY_CRITICAL` | `battery, orderId, x, y, cargo[{slot, taskId}]` | pin ≤ 10% → robot dừng tại chỗ chờ người |
 | `RECOVERED` | `error` | người đã xử lý (lệnh `RECOVER`), hoặc robot tự vượt vật cản (`error: OBSTACLE`), robot chạy tiếp |
-| `COMMAND_DONE` | `command, commandId` | robot đã làm lệnh `STOP`/`RESUME`/`INIT`. Backend hiện **chỉ ghi log**; đánh dấu outbox đã giao: phiên 6c. Lệnh `RETURN` cũng trả `COMMAND_DONE` |
+| `COMMAND_DONE` | `command, commandId` | robot đã nhận và làm phần tức thời của lệnh có `commandId` (mọi lệnh, `order` là `command: "ORDER"`, v0.9). Lệnh trùng → gửi lại |
 
 ## 2d. Backend xử lý sự kiện
 
@@ -239,11 +249,19 @@ Chỉ backend đổi; robot luôn dùng mét.
 | `state` sang `ERROR` với `error: OBSTACLE` | sự cố vật cản, robot tự thử 3 lần; `RECOVERED {error: OBSTACLE}` → lần thử kế thành công |
 | `state` sang `ERROR` với mã khác (không phải `OPERATOR_STOP`, `BATTERY_CRITICAL`) | sự cố hỏng `FAULT` |
 | quá 5 giây không có `state` | sự cố `DISCONNECTED` (B5); tự đóng khi robot báo lại |
-| `COMMAND_DONE` | chỉ ghi log (đánh dấu outbox: phiên 6c) |
+| `COMMAND_DONE` | dòng outbox `commandId` của đúng robot → `DELIVERED` (mục 2e) |
 | `state` từ `RETURNING` sang `IDLE`/`CHARGING` | chuyến COMPLETED nếu mọi điểm dừng đã xong; chỉ còn điểm `RETURN` chưa làm thì điểm đó SKIPPED. Sang `CHARGING` thì xem mục 4 |
 | `state` `CHARGING` khi robot rảnh | mở phiên sạc của hệ thống, robot CHARGING (mục 4) |
 
 Backend giữ phiên MQTT 1 giờ nên không mất `event` khi khởi động lại. Sự kiện lặp không đổi gì thêm.
+
+## 2e. Giao lệnh chắc chắn (v0.9)
+
+- Outbox `SENT` chỉ nghĩa là broker đã nhận. Robot trả `COMMAND_DONE` → `DELIVERED`.
+- `SENT` quá 15 giây chưa có `COMMAND_DONE` mà robot đang kết nối → gửi lại cùng `commandId` (tối đa 3 lần). Robot mất kết nối thì
+  không gửi lại và không đếm: sự cố `DISCONNECTED` lo phần đó.
+- Hết 3 lần: dòng `FAILED`. Lệnh làm robot đổi việc (`order`, `STOP`, `CANCEL`, `CHARGE`, `SKIP`) → sự cố `MQTT_DISPATCH_FAILED`;
+  lệnh khác chỉ ghi nhật ký. `INIT` không qua outbox, đã có cơ chế gửi lại riêng (mục 2c).
 
 ## 3. `connection`
 
@@ -256,14 +274,17 @@ Backend: `OFFLINE` → robot mất kết nối ngay; `ONLINE` một mình chưa 
 
 ## 4. Sạc pin (v0.8)
 
-Robot xong chuyến thì tự về trạm; pin dưới 95% thì tự sạc (`CHARGING`), tới 95% thì `IDLE`. **Robot là chuẩn**, backend theo:
+Robot xong chuyến thì tự về trạm; pin dưới 95% thì tự sạc (`CHARGING`), tới 95% thì `IDLE`. **Robot là chuẩn**, backend theo.
+Muốn robot về sạc ngay (đang đứng giữa hành lang, pin thấp) thì backend gửi `CHARGE` (v0.9); phiên sạc QUEUED, robot `CHARGING`
+trong database suốt đường về, `RETURNING` hay `IDLE` trước khi tới trạm không đóng phiên:
 - robot báo `CHARGING` khi database ghi robot rảnh → backend mở phiên sạc của hệ thống (không có người tạo), robot `CHARGING`, không
   được xếp chuyến. Chuyến vừa xong mà robot về thẳng `CHARGING` thì phiên mở cùng lúc, không tự soạn kế hoạch cho robot này;
 - robot báo `IDLE` → phiên sạc COMPLETED, robot `AVAILABLE`, backend tự soạn kế hoạch nếu còn việc chờ.
 
 ## 5. Còn phải chốt với backend
 
-1. ~~Robot giao xong thì tự về trạm sạc hay chờ backend ra lệnh về?~~ → **v0.8:** robot tự về và tự sạc, backend theo (mục 4).
+1. ~~Robot giao xong thì tự về trạm sạc hay chờ backend ra lệnh về?~~ → **v0.8:** robot tự về và tự sạc, backend theo (mục 4);
+   **v0.9:** thêm `CHARGE` cho lúc người dùng gửi robot về sạc.
 2. ~~Ở điểm dừng robot chờ tín hiệu gì?~~ → **ĐỀ XUẤT v0.2:** cảm biến ngăn + nút Operator `CONFIRM`/`EXTEND`,
    hết giờ theo v8.2 (mục 1b). Webots đã làm xong, cần Hải đồng ý + làm phía backend (nghe `event`, nút trên FE).
 3. Backend có thêm `path` vào `order` không?
