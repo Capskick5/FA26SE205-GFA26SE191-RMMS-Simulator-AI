@@ -314,6 +314,7 @@ class RmmsRobot:
         self.done_cmds = OrderedDict()     # commandId → lệnh, 200 cái gần nhất (backend có thể gửi trùng)
         self.obstacle_until = None         # FAULT OBSTACLE N: tới mốc giờ này robot tự vượt được vật cản
         self.force_charge = False          # lệnh CHARGE: về trạm thì sạc, kể cả pin còn cao
+        self.mode = "ACTIVE"               # SUSPENDED / MAINTENANCE: không nhận chuyến mới (contracts/mqtt.md v1.1)
 
     def event(self, payload):
         self.radio.send_event({"orderId": self.order_id, **payload})
@@ -554,13 +555,34 @@ class RmmsRobot:
                 self.status, self.error = self.before_error or "IDLE", None
                 print(f"[{self.rid}] Hết dừng khẩn → {self.status}", flush=True)
             return
+        if cmd == "SUSPEND":                            # tạm ngưng: làm nốt việc đang có rồi về trạm, không nhận chuyến mới
+            self.mode = "SUSPENDED"
+            print(f"[{self.rid}] TẠM NGƯNG: không nhận chuyến mới", flush=True)
+            return
+        if cmd == "MAINTENANCE":                        # bảo trì: dừng tại chỗ, thôi sạc, không nhận chuyến mới
+            self.path, self.i, self.order_id, self.wait, self.at_stop, self.obstacle_until = [], 0, None, None, None, None
+            self.status, self.error, self.before_error, self.force_charge = "IDLE", None, None, False
+            self.mode = "MAINTENANCE"
+            self.drive.stop()
+            print(f"[{self.rid}] BẢO TRÌ: đứng yên tại chỗ", flush=True)
+            return
+        if cmd == "ACTIVATE":                           # kích hoạt lại / đưa về hoạt động: nhận chuyến như thường, xoá lỗi
+            if self.status == "ERROR":
+                self.path, self.i, self.order_id, self.wait, self.at_stop, self.obstacle_until = [], 0, None, None, None, None
+                self.status, self.error, self.before_error = "IDLE", None, None
+                self.drive.stop()
+            self.mode = "ACTIVE"
+            print(f"[{self.rid}] HOẠT ĐỘNG lại", flush=True)
+            return
         if cmd == "INIT":                               # trạng thái đầu theo database; chỉ nhận một lần, khi chưa làm gì
             if not self.synced:
                 self.battery = clamp(float(o.get("battery", self.battery)), 0.0, 100.0)
                 if str(o.get("status", "")).upper() == "CHARGING" and self.status == "IDLE":
                     self.status = "CHARGING"
+                mode = str(o.get("mode", "ACTIVE")).upper()
+                self.mode = mode if mode in ("ACTIVE", "SUSPENDED", "MAINTENANCE") else "ACTIVE"
                 self.synced = True
-                print(f"[{self.rid}] INIT từ backend: pin {self.battery:.0f}%, {self.status}", flush=True)
+                print(f"[{self.rid}] INIT từ backend: pin {self.battery:.0f}%, {self.status}, {self.mode}", flush=True)
                 self.send_state()
             return
         if cmd == "CANCEL":                             # huỷ chuyến (cả khi đang dừng khẩn hoặc báo lỗi): đứng yên, hết lỗi
@@ -611,6 +633,9 @@ class RmmsRobot:
             return
         if o.get("orderId") and o.get("orderId") == self.order_id:   # gửi lại đúng chuyến đang chạy: không chạy lại từ đầu
             print(f"[{self.rid}] Bỏ qua lệnh {self.order_id} gửi lại", flush=True)
+            return
+        if self.mode != "ACTIVE":                       # đang tạm ngưng hoặc bảo trì: backend không giao, lệnh lạc thì bỏ
+            print(f"[{self.rid}] Đang {self.mode}, bỏ qua lệnh {o.get('orderId')}", flush=True)
             return
         try:
             path = self.path_from_order(o)

@@ -1,4 +1,4 @@
-# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v1.0, 06/12/2026)
+# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v1.1, 06/12/2026)
 
 Robot (Webots hôm nay, robot thật sau này) và Backend chỉ nói chuyện qua Mosquitto bằng các topic dưới đây.
 Hai bên làm đúng file này thì không cần biết code của nhau. **Đổi gì ở đây phải báo cả hai bên.**
@@ -40,10 +40,14 @@ khoá. Thêm `returnPath` (đường từ điểm dừng cuối về trạm nhà
 tới điểm mới). Bản đồ phát hành mới không được dời hay bỏ điểm đang có (backend từ chối `MAP_WORLD_MISMATCH`), nên toạ độ trong `path`
 luôn khớp world Webots.
 
+**v1.1 (06/12, phiên 7b):** lệnh `SUSPEND`, `ACTIVATE`, `MAINTENANCE` trên topic `command` cho nút Tạm ngưng / Kích hoạt lại (SC-05,
+SC-14) và Gửi bảo trì / Đưa về hoạt động (SC-14). `INIT` thêm `mode` (`ACTIVE`, `SUSPENDED`, `MAINTENANCE`) để robot khởi động lại
+vẫn biết mình đang tạm ngưng hay bảo trì. Robot thêm hay xoá ở SC-05 mà không có trong world Webots thì chỉ hiện "Chờ kết nối".
+
 | Topic | Chiều | Khi nào | QoS / retain |
 |---|---|---|---|
 | `rmms/v1/{robotId}/order` | Backend → Robot | khi giao chuyến, huỷ, xác nhận, chờ thêm | 1 / không |
-| `rmms/v1/{robotId}/command` | Backend → Robot | Operator bấm dừng khẩn / cho chạy lại (`STOP`, `RESUME`); trạng thái đầu (`INIT`); xử lý sự cố (`CANCEL`, `CONFIRM`, `EXTEND`, `FAULT`, v0.7); thêm điểm `RETURN` (v0.8); về sạc `CHARGE`, bỏ điểm `SKIP` (v0.9). Y tá giả bấm nút `BUTTON` (v0.8) | 1 / không |
+| `rmms/v1/{robotId}/command` | Backend → Robot | Operator bấm dừng khẩn / cho chạy lại (`STOP`, `RESUME`); trạng thái đầu (`INIT`); xử lý sự cố (`CANCEL`, `CONFIRM`, `EXTEND`, `FAULT`, v0.7); thêm điểm `RETURN` (v0.8); về sạc `CHARGE`, bỏ điểm `SKIP` (v0.9); tạm ngưng, bảo trì `SUSPEND`, `MAINTENANCE`, `ACTIVATE` (v1.1). Y tá giả bấm nút `BUTTON` (v0.8) | 1 / không |
 | `rmms/v1/{robotId}/state` | Robot → Backend | mỗi 1 giây (giờ thật) và ngay khi đổi trạng thái | 0 / không |
 | `rmms/v1/{robotId}/event` | Robot → Backend | khi có chuyện xảy ra một lần (cảm biến ngăn đổi, hết giờ chờ...) | 1 / không |
 | `rmms/v1/{robotId}/connection` | Robot → Backend | khi kết nối; mất điện thì Mosquitto tự gửi (last will) | 1 / **có** |
@@ -116,6 +120,9 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
 | `{ "command": "BUTTON", "robotId": "MED-01" }` | y tá bấm nút trên robot (v0.8; y tá giả gửi) | điểm giao, ngăn đã trống: đi ngay (`STOP_DONE` có `button: true`) |
 | `{ "command": "RETURN", "orderId": "CH-100", "addStop": { "seq": 3, "nodeId": "F2-PHARM", "action": "RETURN", "taskIds": ["NV-0101"], "timeoutSec": 60 } }` | backend, khi điểm giao cuối xong mà còn hàng giao hụt trên robot (v0.8) | xem dưới |
 | `{ "command": "CHARGE", "robotId": "MED-01" }` | Operator bấm "Sạc"; sự cố: "Giao tay xong, robot về sạc", "Sạc" (v0.9) | bỏ lệnh đang có, xoá lỗi, `RETURNING` về trạm (không dừng vì pin thấp trên đường), tới trạm thì luôn `CHARGING` (pin ≥ 95% thì sang `IDLE` ngay bước sau) |
+| `{ "command": "SUSPEND", "robotId": "MED-01" }` | "Tạm ngưng" (v1.1) | làm nốt chuyến đang có rồi về trạm như thường; không nhận `order` mới (bỏ qua, vẫn trả `COMMAND_DONE`) |
+| `{ "command": "MAINTENANCE", "robotId": "MED-01" }` | "Gửi bảo trì" (v1.1; backend chỉ gửi khi robot không có chuyến) | bỏ lệnh đang có, thôi sạc, đứng yên tại chỗ `IDLE`, xoá lỗi; không nhận `order` mới |
+| `{ "command": "ACTIVATE", "robotId": "MED-01" }` | "Kích hoạt lại", "Đưa về hoạt động" (v1.1) | nhận `order` như thường; đang `ERROR` thì bỏ lệnh dở, về `IDLE`, xoá lỗi |
 | `{ "command": "SKIP", "orderId": "CH-100", "stopSeqs": [3, 4] }` | backend, khi bỏ điểm giao của chuyến đang chạy ("Đi với phần đã có", v0.9) | không ghé các điểm đó, tìm lại đường qua các điểm còn lại; hết điểm thì về trạm. `orderId` khác chuyến đang chạy thì bỏ qua |
 
 **`addStop` (lệnh `RETURN`, v0.8).** Robot nhận khi `orderId` trùng lệnh đang chạy, kể cả khi đã xong điểm cuối và đang `RETURNING`:
@@ -215,10 +222,11 @@ Chỉ backend đổi; robot luôn dùng mét.
 2. Backend thấy `synced: false` thì gửi trên topic `command`, lặp lại sau 5 giây nếu robot chưa nhận:
 
    ```json
-   { "commandId": "uuid", "command": "INIT", "issuedAt": "2026-11-30T03:00:00Z", "battery": 86, "status": "IDLE" }
+   { "commandId": "uuid", "command": "INIT", "issuedAt": "2026-11-30T03:00:00Z", "battery": 86, "status": "IDLE", "mode": "ACTIVE" }
    ```
 
-   `battery` là pin trong database; `status` là `CHARGING` nếu database ghi CHARGING, còn lại `IDLE`.
+   `battery` là pin trong database; `status` là `CHARGING` nếu database ghi CHARGING, còn lại `IDLE`. `mode` (v1.1): `MAINTENANCE`
+   nếu database ghi bảo trì, `SUSPENDED` nếu đang tạm ngưng hoặc chờ tạm ngưng, còn lại `ACTIVE`; thiếu thì coi là `ACTIVE`.
 3. Robot nhận `INIT` **một lần** mỗi lần khởi động và chỉ khi chưa nhận `order`; sau đó gửi `synced: true` và `COMMAND_DONE`.
    `INIT` tới muộn thì không đổi gì, chỉ trả `COMMAND_DONE`. Nhận `order` trước thì robot tự thành `synced: true`.
 4. Từ lúc `synced: true`, **robot là chuẩn** cho vị trí, pin, trạng thái đang làm và cảm biến ngăn. **Database là chuẩn** cho
