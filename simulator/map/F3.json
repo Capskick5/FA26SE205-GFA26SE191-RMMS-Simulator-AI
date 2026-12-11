@@ -1,21 +1,52 @@
 {
  "floor": "F3",
- "source": "Sinh từ FE src/legacy/engine.js (prototype v8.2) bằng tools/fe_to_map.py — đừng sửa tay, sửa FE rồi chạy lại.",
+ "source": "Sinh từ backend (bản đồ đã publish, version 3) bằng tools/sync_map.py — đừng sửa tay.",
  "units": "m",
- "coordinates": "x hướng đông, y hướng bắc; gốc (0,0) = góc trái-dưới khung tầng FE; 10 px FE = 1 m",
+ "coordinates": "x hướng đông, y hướng bắc; gốc (0,0) = góc trái-dưới tầng; 10 px FE = 1 m",
+ "mapVersion": 3,
  "size": [
-  102.0,
-  44.0
+  102,
+  44
  ],
  "corridors": [
   {
-   "code": "F3-CORRIDOR",
+   "code": "F3-HL1",
    "name": "Hành lang chính",
    "rect": [
-    0.0,
-    19.0,
-    102.0,
+    2.0,
+    21.0,
+    100.0,
     25.0
+   ]
+  },
+  {
+   "code": "F3-HL2",
+   "name": "Hành lang",
+   "rect": [
+    46.5,
+    9.0,
+    90.0,
+    11.0
+   ]
+  },
+  {
+   "code": "F3-HL3",
+   "name": "Hành lang",
+   "rect": [
+    44.5,
+    10.0,
+    48.5,
+    23.0
+   ]
+  },
+  {
+   "code": "F3-HL4",
+   "name": "Hành lang",
+   "rect": [
+    77.0,
+    10.0,
+    81.0,
+    23.0
    ]
   }
  ],
@@ -24,17 +55,17 @@
    "code": "F3-SURG-A",
    "name": "Khoa Ngoại A",
    "kind": "DEPT",
-   "x": 11.0,
-   "y": 25.8,
+   "x": 13.5,
+   "y": 32.0,
    "rect": [
-    4.0,
+    5.0,
     25.0,
-    18.0,
-    41.0
+    22.0,
+    39.0
    ],
    "door": {
     "side": "S",
-    "x": 11.0,
+    "x": 13.5,
     "y": 25.0,
     "width": 2.0
    }
@@ -43,17 +74,17 @@
    "code": "F3-SURG-B",
    "name": "Khoa Ngoại B",
    "kind": "DEPT",
-   "x": 27.0,
-   "y": 25.8,
+   "x": 35.5,
+   "y": 32.0,
    "rect": [
-    20.0,
+    27.0,
     25.0,
-    34.0,
-    41.0
+    44.0,
+    39.0
    ],
    "door": {
     "side": "S",
-    "x": 27.0,
+    "x": 35.5,
     "y": 25.0,
     "width": 2.0
    }
@@ -62,17 +93,17 @@
    "code": "F3-PHARM",
    "name": "Phòng thuốc",
    "kind": "PHARMACY",
-   "x": 43.0,
-   "y": 25.8,
+   "x": 58.0,
+   "y": 32.0,
    "rect": [
-    36.0,
+    49.0,
     25.0,
-    50.0,
-    41.0
+    67.0,
+    39.0
    ],
    "door": {
     "side": "S",
-    "x": 43.0,
+    "x": 58.0,
     "y": 25.0,
     "width": 2.0
    }
@@ -81,17 +112,17 @@
    "code": "F3-OBS",
    "name": "Khoa Sản",
    "kind": "DEPT",
-   "x": 59.0,
-   "y": 25.8,
+   "x": 80.0,
+   "y": 32.0,
    "rect": [
-    52.0,
+    72.0,
     25.0,
-    66.0,
-    41.0
+    88.0,
+    39.0
    ],
    "door": {
     "side": "S",
-    "x": 59.0,
+    "x": 80.0,
     "y": 25.0,
     "width": 2.0
    }
@@ -100,17 +131,17 @@
    "code": "F3-ENT",
    "name": "Tai Mũi Họng",
    "kind": "DEPT",
-   "x": 75.0,
-   "y": 25.8,
+   "x": 97.0,
+   "y": 32.0,
    "rect": [
-    68.0,
+    92.0,
     25.0,
-    82.0,
-    41.0
+    102.0,
+    39.0
    ],
    "door": {
     "side": "S",
-    "x": 75.0,
+    "x": 97.0,
     "y": 25.0,
     "width": 2.0
    }
@@ -119,18 +150,18 @@
    "code": "F3-ORTHO",
    "name": "Chấn thương chỉnh hình",
    "kind": "DEPT",
-   "x": 91.0,
-   "y": 25.8,
+   "x": 83.0,
+   "y": 5.0,
    "rect": [
-    84.0,
-    25.0,
-    98.0,
-    41.0
+    77.0,
+    1.0,
+    89.0,
+    9.0
    ],
    "door": {
-    "side": "S",
-    "x": 91.0,
-    "y": 25.0,
+    "side": "N",
+    "x": 83.0,
+    "y": 9.0,
     "width": 2.0
    }
   },
@@ -138,18 +169,18 @@
    "code": "F3-OR",
    "name": "Phòng mổ",
    "kind": "DEPT",
-   "x": 11.0,
-   "y": 18.2,
+   "x": 13.5,
+   "y": 13.0,
    "rect": [
-    4.0,
-    3.0,
-    18.0,
-    19.0
+    5.0,
+    5.0,
+    22.0,
+    21.0
    ],
    "door": {
     "side": "N",
-    "x": 11.0,
-    "y": 19.0,
+    "x": 13.5,
+    "y": 21.0,
     "width": 2.0
    }
   },
@@ -157,18 +188,18 @@
    "code": "F3-RECOV",
    "name": "Phòng hồi tỉnh",
    "kind": "DEPT",
-   "x": 27.0,
-   "y": 18.2,
+   "x": 35.5,
+   "y": 13.0,
    "rect": [
-    20.0,
-    3.0,
-    34.0,
-    19.0
+    27.0,
+    5.0,
+    44.0,
+    21.0
    ],
    "door": {
     "side": "N",
-    "x": 27.0,
-    "y": 19.0,
+    "x": 35.5,
+    "y": 21.0,
     "width": 2.0
    }
   },
@@ -176,18 +207,18 @@
    "code": "F3-STORE",
    "name": "Kho vật tư",
    "kind": "STORAGE",
-   "x": 43.0,
-   "y": 18.2,
+   "x": 58.0,
+   "y": 16.0,
    "rect": [
-    36.0,
-    3.0,
-    50.0,
-    19.0
+    49.0,
+    11.0,
+    67.0,
+    21.0
    ],
    "door": {
-    "side": "N",
-    "x": 43.0,
-    "y": 19.0,
+    "side": "S",
+    "x": 58.0,
+    "y": 11.0,
     "width": 2.0
    }
   },
@@ -195,18 +226,18 @@
    "code": "F3-ENDO",
    "name": "Phòng nội soi",
    "kind": "DEPT",
-   "x": 59.0,
-   "y": 18.2,
+   "x": 52.5,
+   "y": 5.0,
    "rect": [
-    52.0,
-    3.0,
-    66.0,
-    19.0
+    45.0,
+    1.0,
+    60.0,
+    9.0
    ],
    "door": {
     "side": "N",
-    "x": 59.0,
-    "y": 19.0,
+    "x": 52.5,
+    "y": 9.0,
     "width": 2.0
    }
   },
@@ -214,18 +245,18 @@
    "code": "F3-XRAY",
    "name": "Chẩn đoán hình ảnh",
    "kind": "DEPT",
-   "x": 75.0,
-   "y": 18.2,
+   "x": 68.5,
+   "y": 5.0,
    "rect": [
-    68.0,
-    3.0,
-    82.0,
-    19.0
+    62.0,
+    1.0,
+    75.0,
+    9.0
    ],
    "door": {
     "side": "N",
-    "x": 75.0,
-    "y": 19.0,
+    "x": 68.5,
+    "y": 9.0,
     "width": 2.0
    }
   },
@@ -233,18 +264,18 @@
    "code": "F3-WASTE",
    "name": "Trạm rác",
    "kind": "WASTE_STATION",
-   "x": 91.0,
-   "y": 18.2,
+   "x": 96.5,
+   "y": 11.0,
    "rect": [
-    84.0,
-    3.0,
-    98.0,
-    19.0
+    91.0,
+    1.0,
+    102.0,
+    21.0
    ],
    "door": {
     "side": "N",
-    "x": 91.0,
-    "y": 19.0,
+    "x": 96.5,
+    "y": 21.0,
     "width": 2.0
    }
   },
@@ -252,370 +283,419 @@
    "code": "F3-CS-PH",
    "name": "Sạc · Phòng thuốc",
    "kind": "CHARGER",
-   "x": 43.0,
-   "y": 33.0,
-   "ports": 2
+   "x": 64.0,
+   "y": 36.0,
+   "ports": 2,
+   "heading": -2.5536,
+   "in_corridor": false
   },
   {
    "code": "F3-CS-ST",
    "name": "Sạc · Kho vật tư",
    "kind": "CHARGER",
-   "x": 43.0,
-   "y": 11.0,
-   "ports": 1
+   "x": 64.0,
+   "y": 14.0,
+   "ports": 1,
+   "heading": 2.8198,
+   "in_corridor": false
   },
   {
    "code": "F3-CS-WS",
    "name": "Sạc · Trạm rác",
    "kind": "CHARGER",
-   "x": 91.0,
-   "y": 11.0,
-   "ports": 1
+   "x": 99.0,
+   "y": 4.0,
+   "ports": 1,
+   "heading": 1.9138,
+   "in_corridor": false
   },
   {
    "code": "F3-CLEAN",
    "name": "Trạm CLEAN đầu hành lang",
    "kind": "CLEAN_STATION",
-   "x": 3.2,
-   "y": 22.0,
-   "ports": 1
+   "x": 4.0,
+   "y": 21.8,
+   "ports": 1,
+   "heading": 1.5708,
+   "in_corridor": true
   },
   {
    "code": "F3-WP-1",
    "name": "Rác · Ngoại A",
    "kind": "WASTE_POINT",
-   "x": 13.8,
-   "y": 25.8
+   "x": 19.0,
+   "y": 24.2
   },
   {
    "code": "F3-WP-2",
    "name": "Rác · Ngoại B",
    "kind": "WASTE_POINT",
-   "x": 29.8,
-   "y": 25.8
+   "x": 41.0,
+   "y": 24.2
   },
   {
    "code": "F3-WP-3",
    "name": "Rác · Sản",
    "kind": "WASTE_POINT",
-   "x": 61.8,
-   "y": 25.8
+   "x": 85.0,
+   "y": 24.2
   },
   {
    "code": "F3-WP-4",
    "name": "Rác · CTCH",
    "kind": "WASTE_POINT",
-   "x": 93.8,
-   "y": 25.8
+   "x": 99.0,
+   "y": 24.2
   },
   {
    "code": "F3-WP-5",
    "name": "Rác · Phòng mổ",
    "kind": "WASTE_POINT",
-   "x": 13.8,
-   "y": 18.2
+   "x": 19.0,
+   "y": 21.8
   },
   {
    "code": "F3-COR-1",
    "name": "Hành lang đoạn 1",
    "kind": "CORRIDOR",
-   "x": 7.0,
-   "y": 22.0
+   "x": 2.0,
+   "y": 23.0
   },
   {
    "code": "F3-COR-2",
    "name": "Hành lang đoạn 2",
    "kind": "CORRIDOR",
-   "x": 38.0,
-   "y": 22.0
+   "x": 46.5,
+   "y": 23.0
   },
   {
    "code": "F3-COR-3",
    "name": "Hành lang đoạn 3",
    "kind": "CORRIDOR",
-   "x": 69.0,
-   "y": 22.0
+   "x": 79.0,
+   "y": 23.0
   },
   {
    "code": "F3-COR-4",
    "name": "Hành lang đoạn 4",
    "kind": "CORRIDOR",
-   "x": 95.0,
-   "y": 22.0
+   "x": 100.0,
+   "y": 23.0
+  },
+  {
+   "code": "F3-COR-5",
+   "name": "Hành lang đoạn 5",
+   "kind": "CORRIDOR",
+   "x": 46.5,
+   "y": 10.0
+  },
+  {
+   "code": "F3-COR-6",
+   "name": "Hành lang đoạn 6",
+   "kind": "CORRIDOR",
+   "x": 79.0,
+   "y": 10.0
+  },
+  {
+   "code": "F3-COR-7",
+   "name": "Hành lang đoạn 7",
+   "kind": "CORRIDOR",
+   "x": 90.0,
+   "y": 10.0
   }
  ],
  "nodes": [
   {
-   "id": "F3-SURG-A",
-   "x": 11.0,
-   "y": 25.8,
-   "real": true
-  },
-  {
-   "id": "F3-SURG-B",
-   "x": 27.0,
-   "y": 25.8,
-   "real": true
-  },
-  {
-   "id": "F3-PHARM",
-   "x": 43.0,
-   "y": 25.8,
-   "real": true
-  },
-  {
-   "id": "F3-OBS",
-   "x": 59.0,
-   "y": 25.8,
-   "real": true
-  },
-  {
-   "id": "F3-ENT",
-   "x": 75.0,
-   "y": 25.8,
-   "real": true
-  },
-  {
-   "id": "F3-ORTHO",
-   "x": 91.0,
-   "y": 25.8,
-   "real": true
-  },
-  {
-   "id": "F3-OR",
-   "x": 11.0,
-   "y": 18.2,
-   "real": true
-  },
-  {
-   "id": "F3-RECOV",
-   "x": 27.0,
-   "y": 18.2,
-   "real": true
-  },
-  {
-   "id": "F3-STORE",
-   "x": 43.0,
-   "y": 18.2,
-   "real": true
-  },
-  {
-   "id": "F3-ENDO",
-   "x": 59.0,
-   "y": 18.2,
-   "real": true
-  },
-  {
-   "id": "F3-XRAY",
-   "x": 75.0,
-   "y": 18.2,
-   "real": true
-  },
-  {
-   "id": "F3-WASTE",
-   "x": 91.0,
-   "y": 18.2,
-   "real": true
-  },
-  {
-   "id": "F3-CS-PH",
-   "x": 43.0,
-   "y": 33.0,
-   "real": true
-  },
-  {
-   "id": "F3-CS-ST",
-   "x": 43.0,
-   "y": 11.0,
-   "real": true
-  },
-  {
-   "id": "F3-CS-WS",
-   "x": 91.0,
-   "y": 11.0,
-   "real": true
-  },
-  {
    "id": "F3-CLEAN",
-   "x": 3.2,
-   "y": 22.0,
-   "real": true
-  },
-  {
-   "id": "F3-WP-1",
-   "x": 13.8,
-   "y": 25.8,
-   "real": true
-  },
-  {
-   "id": "F3-WP-2",
-   "x": 29.8,
-   "y": 25.8,
-   "real": true
-  },
-  {
-   "id": "F3-WP-3",
-   "x": 61.8,
-   "y": 25.8,
-   "real": true
-  },
-  {
-   "id": "F3-WP-4",
-   "x": 93.8,
-   "y": 25.8,
-   "real": true
-  },
-  {
-   "id": "F3-WP-5",
-   "x": 13.8,
-   "y": 18.2,
+   "x": 4.0,
+   "y": 21.8,
    "real": true
   },
   {
    "id": "F3-COR-1",
-   "x": 7.0,
-   "y": 22.0,
-   "real": true
+   "x": 2.0,
+   "y": 23.0,
+   "real": false
   },
   {
    "id": "F3-COR-2",
-   "x": 38.0,
-   "y": 22.0,
-   "real": true
+   "x": 46.5,
+   "y": 23.0,
+   "real": false
   },
   {
    "id": "F3-COR-3",
-   "x": 69.0,
-   "y": 22.0,
-   "real": true
+   "x": 79.0,
+   "y": 23.0,
+   "real": false
   },
   {
    "id": "F3-COR-4",
-   "x": 95.0,
-   "y": 22.0,
+   "x": 100.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "F3-COR-5",
+   "x": 46.5,
+   "y": 10.0,
+   "real": false
+  },
+  {
+   "id": "F3-COR-6",
+   "x": 79.0,
+   "y": 10.0,
+   "real": false
+  },
+  {
+   "id": "F3-COR-7",
+   "x": 90.0,
+   "y": 10.0,
+   "real": false
+  },
+  {
+   "id": "F3-CS-PH",
+   "x": 64.0,
+   "y": 36.0,
    "real": true
   },
   {
-   "id": "J:F3-SURG-A",
-   "x": 11.0,
-   "y": 22.0,
-   "real": false
+   "id": "F3-CS-ST",
+   "x": 64.0,
+   "y": 14.0,
+   "real": true
   },
   {
-   "id": "J:F3-SURG-B",
-   "x": 27.0,
-   "y": 22.0,
-   "real": false
+   "id": "F3-CS-WS",
+   "x": 99.0,
+   "y": 4.0,
+   "real": true
   },
   {
-   "id": "J:F3-PHARM",
-   "x": 43.0,
-   "y": 22.0,
-   "real": false
+   "id": "F3-ENDO",
+   "x": 52.5,
+   "y": 5.0,
+   "real": true
   },
   {
-   "id": "J:F3-OBS",
-   "x": 59.0,
-   "y": 22.0,
-   "real": false
+   "id": "F3-ENT",
+   "x": 97.0,
+   "y": 32.0,
+   "real": true
   },
   {
-   "id": "J:F3-ENT",
-   "x": 75.0,
-   "y": 22.0,
-   "real": false
+   "id": "F3-OBS",
+   "x": 80.0,
+   "y": 32.0,
+   "real": true
   },
   {
-   "id": "J:F3-ORTHO",
-   "x": 91.0,
-   "y": 22.0,
-   "real": false
+   "id": "F3-OR",
+   "x": 13.5,
+   "y": 13.0,
+   "real": true
   },
   {
-   "id": "J:F3-OR",
-   "x": 11.0,
-   "y": 22.0,
-   "real": false
+   "id": "F3-ORTHO",
+   "x": 83.0,
+   "y": 5.0,
+   "real": true
   },
   {
-   "id": "J:F3-RECOV",
-   "x": 27.0,
-   "y": 22.0,
-   "real": false
+   "id": "F3-PHARM",
+   "x": 58.0,
+   "y": 32.0,
+   "real": true
   },
   {
-   "id": "J:F3-STORE",
-   "x": 43.0,
-   "y": 22.0,
+   "id": "F3-RECOV",
+   "x": 35.5,
+   "y": 13.0,
+   "real": true
+  },
+  {
+   "id": "F3-STORE",
+   "x": 58.0,
+   "y": 16.0,
+   "real": true
+  },
+  {
+   "id": "F3-SURG-A",
+   "x": 13.5,
+   "y": 32.0,
+   "real": true
+  },
+  {
+   "id": "F3-SURG-B",
+   "x": 35.5,
+   "y": 32.0,
+   "real": true
+  },
+  {
+   "id": "F3-WASTE",
+   "x": 96.5,
+   "y": 11.0,
+   "real": true
+  },
+  {
+   "id": "F3-WP-1",
+   "x": 19.0,
+   "y": 24.2,
+   "real": true
+  },
+  {
+   "id": "F3-WP-2",
+   "x": 41.0,
+   "y": 24.2,
+   "real": true
+  },
+  {
+   "id": "F3-WP-3",
+   "x": 85.0,
+   "y": 24.2,
+   "real": true
+  },
+  {
+   "id": "F3-WP-4",
+   "x": 99.0,
+   "y": 24.2,
+   "real": true
+  },
+  {
+   "id": "F3-WP-5",
+   "x": 19.0,
+   "y": 21.8,
+   "real": true
+  },
+  {
+   "id": "F3-XRAY",
+   "x": 68.5,
+   "y": 5.0,
+   "real": true
+  },
+  {
+   "id": "J:F3-CLEAN",
+   "x": 4.0,
+   "y": 23.0,
    "real": false
   },
   {
    "id": "J:F3-ENDO",
-   "x": 59.0,
-   "y": 22.0,
+   "x": 52.5,
+   "y": 10.0,
    "real": false
   },
   {
-   "id": "J:F3-XRAY",
-   "x": 75.0,
-   "y": 22.0,
+   "id": "J:F3-ENT",
+   "x": 97.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F3-OBS",
+   "x": 80.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F3-ORTHO",
+   "x": 83.0,
+   "y": 10.0,
+   "real": false
+  },
+  {
+   "id": "J:F3-PHARM",
+   "x": 58.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F3-STORE",
+   "x": 58.0,
+   "y": 10.0,
+   "real": false
+  },
+  {
+   "id": "J:F3-SURG-A",
+   "x": 13.5,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F3-SURG-B",
+   "x": 35.5,
+   "y": 23.0,
    "real": false
   },
   {
    "id": "J:F3-WASTE",
-   "x": 91.0,
-   "y": 22.0,
+   "x": 96.5,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F3-WP-1",
+   "x": 19.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F3-WP-2",
+   "x": 41.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F3-WP-3",
+   "x": 85.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F3-WP-4",
+   "x": 99.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F3-XRAY",
+   "x": 68.5,
+   "y": 10.0,
    "real": false
   }
  ],
  "edges": [
   [
-   "F3-SURG-A",
-   "J:F3-SURG-A"
+   "F3-CLEAN",
+   "J:F3-CLEAN"
   ],
   [
-   "F3-SURG-B",
-   "J:F3-SURG-B"
+   "F3-COR-1",
+   "J:F3-CLEAN"
   ],
   [
-   "F3-PHARM",
+   "F3-COR-2",
+   "F3-COR-5"
+  ],
+  [
+   "F3-COR-2",
    "J:F3-PHARM"
   ],
   [
-   "F3-OBS",
+   "F3-COR-3",
    "J:F3-OBS"
   ],
   [
-   "F3-ENT",
-   "J:F3-ENT"
-  ],
-  [
-   "F3-ORTHO",
-   "J:F3-ORTHO"
-  ],
-  [
-   "F3-OR",
-   "J:F3-OR"
-  ],
-  [
-   "F3-RECOV",
-   "J:F3-RECOV"
-  ],
-  [
-   "F3-STORE",
-   "J:F3-STORE"
-  ],
-  [
-   "F3-ENDO",
+   "F3-COR-5",
    "J:F3-ENDO"
   ],
   [
-   "F3-XRAY",
-   "J:F3-XRAY"
+   "F3-COR-6",
+   "F3-COR-3"
   ],
   [
-   "F3-WASTE",
-   "J:F3-WASTE"
+   "F3-COR-6",
+   "J:F3-ORTHO"
   ],
   [
    "F3-CS-PH",
@@ -630,88 +710,132 @@
    "F3-WASTE"
   ],
   [
-   "F3-WP-1",
-   "F3-SURG-A"
-  ],
-  [
-   "F3-WP-2",
-   "F3-SURG-B"
-  ],
-  [
-   "F3-WP-3",
-   "F3-OBS"
-  ],
-  [
-   "F3-WP-4",
-   "F3-ORTHO"
-  ],
-  [
-   "F3-WP-5",
-   "F3-OR"
-  ],
-  [
-   "F3-CLEAN",
-   "F3-COR-1"
-  ],
-  [
-   "F3-COR-1",
-   "J:F3-SURG-A"
-  ],
-  [
-   "J:F3-SURG-A",
-   "J:F3-OR"
-  ],
-  [
-   "J:F3-OR",
-   "J:F3-SURG-B"
-  ],
-  [
-   "J:F3-SURG-B",
-   "J:F3-RECOV"
-  ],
-  [
-   "J:F3-RECOV",
-   "F3-COR-2"
-  ],
-  [
-   "F3-COR-2",
-   "J:F3-PHARM"
-  ],
-  [
-   "J:F3-PHARM",
-   "J:F3-STORE"
-  ],
-  [
-   "J:F3-STORE",
-   "J:F3-OBS"
-  ],
-  [
-   "J:F3-OBS",
+   "F3-ENDO",
    "J:F3-ENDO"
   ],
   [
-   "J:F3-ENDO",
-   "F3-COR-3"
-  ],
-  [
-   "F3-COR-3",
+   "F3-ENT",
    "J:F3-ENT"
   ],
   [
-   "J:F3-ENT",
-   "J:F3-XRAY"
+   "F3-OBS",
+   "J:F3-OBS"
   ],
   [
-   "J:F3-XRAY",
+   "F3-OR",
+   "J:F3-SURG-A"
+  ],
+  [
+   "F3-ORTHO",
    "J:F3-ORTHO"
   ],
   [
-   "J:F3-ORTHO",
+   "F3-PHARM",
+   "J:F3-PHARM"
+  ],
+  [
+   "F3-RECOV",
+   "J:F3-SURG-B"
+  ],
+  [
+   "F3-STORE",
+   "J:F3-STORE"
+  ],
+  [
+   "F3-SURG-A",
+   "J:F3-SURG-A"
+  ],
+  [
+   "F3-SURG-B",
+   "J:F3-SURG-B"
+  ],
+  [
+   "F3-WASTE",
    "J:F3-WASTE"
   ],
   [
+   "F3-WP-1",
+   "J:F3-WP-1"
+  ],
+  [
+   "F3-WP-2",
+   "J:F3-WP-2"
+  ],
+  [
+   "F3-WP-3",
+   "J:F3-WP-3"
+  ],
+  [
+   "F3-WP-4",
+   "J:F3-WP-4"
+  ],
+  [
+   "F3-WP-5",
+   "J:F3-WP-1"
+  ],
+  [
+   "F3-XRAY",
+   "J:F3-XRAY"
+  ],
+  [
+   "J:F3-CLEAN",
+   "J:F3-SURG-A"
+  ],
+  [
+   "J:F3-ENDO",
+   "J:F3-STORE"
+  ],
+  [
+   "J:F3-ENT",
+   "J:F3-WP-4"
+  ],
+  [
+   "J:F3-OBS",
+   "J:F3-WP-3"
+  ],
+  [
+   "J:F3-ORTHO",
+   "F3-COR-7"
+  ],
+  [
+   "J:F3-PHARM",
+   "F3-COR-3"
+  ],
+  [
+   "J:F3-STORE",
+   "J:F3-XRAY"
+  ],
+  [
+   "J:F3-SURG-A",
+   "J:F3-WP-1"
+  ],
+  [
+   "J:F3-SURG-B",
+   "J:F3-WP-2"
+  ],
+  [
    "J:F3-WASTE",
+   "J:F3-ENT"
+  ],
+  [
+   "J:F3-WP-1",
+   "J:F3-SURG-B"
+  ],
+  [
+   "J:F3-WP-2",
+   "F3-COR-2"
+  ],
+  [
+   "J:F3-WP-3",
+   "J:F3-WASTE"
+  ],
+  [
+   "J:F3-WP-4",
    "F3-COR-4"
+  ],
+  [
+   "J:F3-XRAY",
+   "F3-COR-6"
   ]
  ],
  "robot_types": {
@@ -732,14 +856,14 @@
   "WASTE_CART": {
    "name": "Xe gom rác",
    "slots": 0,
-   "slot_kg": 0,
+   "slot_kg": 0.0,
    "speed": 0.7,
    "payload": 40.0
   },
   "CLEAN_BOT": {
    "name": "Robot lau hành lang",
    "slots": 0,
-   "slot_kg": 0,
+   "slot_kg": 0.0,
    "speed": 0.5,
    "payload": 12.0
   }

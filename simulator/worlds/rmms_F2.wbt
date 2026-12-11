@@ -23,449 +23,438 @@ DEF FLOOR Solid {
   boundingObject Box { size 102 44 0.1 }
   locked TRUE
 }
-Pose { translation 51 22 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.92 0.93 0.93 roughness 1 metalness 0 } geometry Box { size 102 6 0.008 } } ] }
-Pose { translation 11 33 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.8 0.89 1 roughness 1 metalness 0 } geometry Box { size 14 16 0.008 } } ] }
-Pose { translation 11 39 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-PHARM.png" ] } } geometry Plane { size 12 3 } } ] }
-Pose { translation 27 33 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 14 16 0.008 } } ] }
-Pose { translation 27 39 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-WARD-A.png" ] } } geometry Plane { size 12 3 } } ] }
-Pose { translation 43 33 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 14 16 0.008 } } ] }
-Pose { translation 43 39 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-WARD-B.png" ] } } geometry Plane { size 12 3 } } ] }
-Pose { translation 59 33 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 14 16 0.008 } } ] }
-Pose { translation 59 39 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-PEDS.png" ] } } geometry Plane { size 12 3 } } ] }
-Pose { translation 75 33 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 14 16 0.008 } } ] }
-Pose { translation 75 39 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-ICU.png" ] } } geometry Plane { size 12 3 } } ] }
-Pose { translation 91 33 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 14 16 0.008 } } ] }
-Pose { translation 91 39 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-CARD.png" ] } } geometry Plane { size 12 3 } } ] }
-Pose { translation 11 11 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.82 0.95 0.84 roughness 1 metalness 0 } geometry Box { size 14 16 0.008 } } ] }
-Pose { translation 11 5 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-STORE.png" ] } } geometry Plane { size 12 3 } } ] }
-Pose { translation 27 11 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.92 0.86 1 roughness 1 metalness 0 } geometry Box { size 14 16 0.008 } } ] }
-Pose { translation 27 5 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-BLOOD.png" ] } } geometry Plane { size 12 3 } } ] }
-Pose { translation 43 11 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 14 16 0.008 } } ] }
-Pose { translation 43 5 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-LAB.png" ] } } geometry Plane { size 12 3 } } ] }
-Pose { translation 59 11 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 14 16 0.008 } } ] }
-Pose { translation 59 5 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-SURG.png" ] } } geometry Plane { size 12 3 } } ] }
-Pose { translation 75 11 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 14 16 0.008 } } ] }
-Pose { translation 75 5 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-RESP.png" ] } } geometry Plane { size 12 3 } } ] }
-Pose { translation 91 11 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.9 0.85 0.78 roughness 1 metalness 0 } geometry Box { size 14 16 0.008 } } ] }
-Pose { translation 91 5 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-WASTE.png" ] } } geometry Plane { size 12 3 } } ] }
+Pose { translation 51.5 23 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.92 0.93 0.93 roughness 1 metalness 0 } geometry Box { size 97 4 0.008 } } ] }
+Pose { translation 65.5 10 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.92 0.93 0.93 roughness 1 metalness 0 } geometry Box { size 38 2 0.008 } } ] }
+Pose { translation 46.5 16.5 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.92 0.93 0.93 roughness 1 metalness 0 } geometry Box { size 4 13 0.008 } } ] }
+Pose { translation 84.5 16.5 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.92 0.93 0.93 roughness 1 metalness 0 } geometry Box { size 4 13 0.008 } } ] }
+Pose { translation 14 32 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.8 0.89 1 roughness 1 metalness 0 } geometry Box { size 18 14 0.008 } } ] }
+Pose { translation 14 37 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-PHARM.png" ] } } geometry Plane { size 16 4 } } ] }
+Pose { translation 36 32 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 16 14 0.008 } } ] }
+Pose { translation 36 37 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-WARD-A.png" ] } } geometry Plane { size 14 3.5 } } ] }
+Pose { translation 57 32 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 16 14 0.008 } } ] }
+Pose { translation 57 37 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-WARD-B.png" ] } } geometry Plane { size 14 3.5 } } ] }
+Pose { translation 78 32 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 16 14 0.008 } } ] }
+Pose { translation 78 37 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-PEDS.png" ] } } geometry Plane { size 14 3.5 } } ] }
+Pose { translation 13.5 13 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 17 16 0.008 } } ] }
+Pose { translation 13.5 7 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-ICU.png" ] } } geometry Plane { size 15 3.75 } } ] }
+Pose { translation 36 13 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 16 16 0.008 } } ] }
+Pose { translation 36 7 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-CARD.png" ] } } geometry Plane { size 14 3.5 } } ] }
+Pose { translation 96 32 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.82 0.95 0.84 roughness 1 metalness 0 } geometry Box { size 12 14 0.008 } } ] }
+Pose { translation 96 37 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-STORE.png" ] } } geometry Plane { size 10 2.5 } } ] }
+Pose { translation 56 16 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.92 0.86 1 roughness 1 metalness 0 } geometry Box { size 14 10 0.008 } } ] }
+Pose { translation 56 19 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-BLOOD.png" ] } } geometry Plane { size 12 3 } } ] }
+Pose { translation 74 16 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 16 10 0.008 } } ] }
+Pose { translation 74 19 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-LAB.png" ] } } geometry Plane { size 14 3.5 } } ] }
+Pose { translation 52.5 5 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 15 8 0.008 } } ] }
+Pose { translation 52.5 3 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-SURG.png" ] } } geometry Plane { size 13 3.25 } } ] }
+Pose { translation 70.5 5 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 15 8 0.008 } } ] }
+Pose { translation 70.5 3 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-RESP.png" ] } } geometry Plane { size 13 3.25 } } ] }
+Pose { translation 94.5 11 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.9 0.85 0.78 roughness 1 metalness 0 } geometry Box { size 15 20 0.008 } } ] }
+Pose { translation 94.5 3 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-WASTE.png" ] } } geometry Plane { size 13 3.25 } } ] }
 Solid {
-  translation 4 11 0.6
+  translation 5 13 0.6
   children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
   name "wall_0"
   boundingObject Box { size 0.15 16.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 11 3 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 14.15 0.15 1.2 } } ]
+  translation 13.5 5 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 17.15 0.15 1.2 } } ]
   name "wall_1"
-  boundingObject Box { size 14.15 0.15 1.2 }
+  boundingObject Box { size 17.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 7 19 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 8.75 21 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 7.65 0.15 1.2 } } ]
   name "wall_2"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 7.65 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 4 33 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 5 32 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 14.15 1.2 } } ]
   name "wall_3"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 0.15 14.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 7 25 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 9 25 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 8.15 0.15 1.2 } } ]
   name "wall_4"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 8.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 11 41 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 14.15 0.15 1.2 } } ]
+  translation 14 39 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 18.15 0.15 1.2 } } ]
   name "wall_5"
-  boundingObject Box { size 14.15 0.15 1.2 }
+  boundingObject Box { size 18.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 15 19 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 18.25 21 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 7.65 0.15 1.2 } } ]
   name "wall_6"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 7.65 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 15 25 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 19 25 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 8.15 0.15 1.2 } } ]
   name "wall_7"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 8.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 18 11 0.6
+  translation 22 13 0.6
   children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
   name "wall_8"
   boundingObject Box { size 0.15 16.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 18 33 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 23 32 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 14.15 1.2 } } ]
   name "wall_9"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 0.15 14.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 20 11 0.6
+  translation 28 13 0.6
   children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
   name "wall_10"
   boundingObject Box { size 0.15 16.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 27 3 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 14.15 0.15 1.2 } } ]
+  translation 36 5 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 16.15 0.15 1.2 } } ]
   name "wall_11"
-  boundingObject Box { size 14.15 0.15 1.2 }
+  boundingObject Box { size 16.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 23 19 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 31.5 21 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 7.15 0.15 1.2 } } ]
   name "wall_12"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 7.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 20 33 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 28 32 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 14.15 1.2 } } ]
   name "wall_13"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 0.15 14.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 23 25 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 31.5 25 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 7.15 0.15 1.2 } } ]
   name "wall_14"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 7.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 27 41 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 14.15 0.15 1.2 } } ]
+  translation 36 39 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 16.15 0.15 1.2 } } ]
   name "wall_15"
-  boundingObject Box { size 14.15 0.15 1.2 }
+  boundingObject Box { size 16.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 31 19 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 40.5 21 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 7.15 0.15 1.2 } } ]
   name "wall_16"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 7.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 31 25 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 40.5 25 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 7.15 0.15 1.2 } } ]
   name "wall_17"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 7.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 34 11 0.6
+  translation 44 13 0.6
   children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
   name "wall_18"
   boundingObject Box { size 0.15 16.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 34 33 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 44 32 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 14.15 1.2 } } ]
   name "wall_19"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 0.15 14.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 36 11 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 45 5 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 8.15 1.2 } } ]
   name "wall_20"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 0.15 8.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 43 3 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 14.15 0.15 1.2 } } ]
+  translation 52.5 1 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 15.15 0.15 1.2 } } ]
   name "wall_21"
-  boundingObject Box { size 14.15 0.15 1.2 }
+  boundingObject Box { size 15.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 39 19 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 48.25 9 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.65 0.15 1.2 } } ]
   name "wall_22"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 6.65 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 36 33 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 49 16 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 10.15 1.2 } } ]
   name "wall_23"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 0.15 10.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 39 25 0.6
+  translation 52 11 0.6
   children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
   name "wall_24"
   boundingObject Box { size 6.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 43 41 0.6
+  translation 56 21 0.6
   children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 14.15 0.15 1.2 } } ]
   name "wall_25"
   boundingObject Box { size 14.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 47 19 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 49 32 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 14.15 1.2 } } ]
   name "wall_26"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 0.15 14.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 47 25 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 52.5 25 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 7.15 0.15 1.2 } } ]
   name "wall_27"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 7.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 50 11 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 57 39 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 16.15 0.15 1.2 } } ]
   name "wall_28"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 16.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 50 33 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 56.75 9 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.65 0.15 1.2 } } ]
   name "wall_29"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 6.65 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 52 11 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 60 11 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
   name "wall_30"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 6.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 59 3 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 14.15 0.15 1.2 } } ]
+  translation 61.5 25 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 7.15 0.15 1.2 } } ]
   name "wall_31"
-  boundingObject Box { size 14.15 0.15 1.2 }
+  boundingObject Box { size 7.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 55 19 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 60 5 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 8.15 1.2 } } ]
   name "wall_32"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 0.15 8.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 52 33 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 63 5 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 8.15 1.2 } } ]
   name "wall_33"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 0.15 8.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 55 25 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 70.5 1 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 15.15 0.15 1.2 } } ]
   name "wall_34"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 15.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 59 41 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 14.15 0.15 1.2 } } ]
+  translation 66.25 9 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.65 0.15 1.2 } } ]
   name "wall_35"
-  boundingObject Box { size 14.15 0.15 1.2 }
+  boundingObject Box { size 6.65 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 63 19 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 63 16 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 10.15 1.2 } } ]
   name "wall_36"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 0.15 10.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 63 25 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 65 32 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 14.15 1.2 } } ]
   name "wall_37"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 0.15 14.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 66 11 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 66 16 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 10.15 1.2 } } ]
   name "wall_38"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 0.15 10.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 66 33 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 69.5 11 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 7.15 0.15 1.2 } } ]
   name "wall_39"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 7.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 68 11 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 74 21 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 16.15 0.15 1.2 } } ]
   name "wall_40"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 16.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 75 3 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 14.15 0.15 1.2 } } ]
+  translation 70 32 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 14.15 1.2 } } ]
   name "wall_41"
-  boundingObject Box { size 14.15 0.15 1.2 }
+  boundingObject Box { size 0.15 14.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 71 19 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 73.5 25 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 7.15 0.15 1.2 } } ]
   name "wall_42"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 7.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 68 33 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 78 39 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 16.15 0.15 1.2 } } ]
   name "wall_43"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 16.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 71 25 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 74.75 9 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.65 0.15 1.2 } } ]
   name "wall_44"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 6.65 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 75 41 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 14.15 0.15 1.2 } } ]
+  translation 78.5 11 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 7.15 0.15 1.2 } } ]
   name "wall_45"
-  boundingObject Box { size 14.15 0.15 1.2 }
+  boundingObject Box { size 7.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 79 19 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 78 5 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 8.15 1.2 } } ]
   name "wall_46"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 0.15 8.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 79 25 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 82.5 25 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 7.15 0.15 1.2 } } ]
   name "wall_47"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 7.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 82 11 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 82 16 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 10.15 1.2 } } ]
   name "wall_48"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 0.15 10.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 82 33 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 86 32 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 14.15 1.2 } } ]
   name "wall_49"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 0.15 14.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 84 11 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 87 5.5 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 9.15 1.2 } } ]
   name "wall_50"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 0.15 9.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 91 3 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 14.15 0.15 1.2 } } ]
+  translation 94.5 1 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 15.15 0.15 1.2 } } ]
   name "wall_51"
-  boundingObject Box { size 14.15 0.15 1.2 }
+  boundingObject Box { size 15.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 87 19 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 87 16.5 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 9.15 1.2 } } ]
   name "wall_52"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 0.15 9.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 84 33 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
+  translation 94.5 21 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 15.15 0.15 1.2 } } ]
   name "wall_53"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 15.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 87 25 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 90 32 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 14.15 1.2 } } ]
   name "wall_54"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 0.15 14.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 91 41 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 14.15 0.15 1.2 } } ]
+  translation 92.5 25 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 5.15 0.15 1.2 } } ]
   name "wall_55"
-  boundingObject Box { size 14.15 0.15 1.2 }
+  boundingObject Box { size 5.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 95 19 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 96 39 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 12.15 0.15 1.2 } } ]
   name "wall_56"
-  boundingObject Box { size 6.15 0.15 1.2 }
+  boundingObject Box { size 12.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
-  translation 95 25 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 6.15 0.15 1.2 } } ]
+  translation 99.5 25 0.6
+  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 5.15 0.15 1.2 } } ]
   name "wall_57"
-  boundingObject Box { size 6.15 0.15 1.2 }
-  locked TRUE
-}
-Solid {
-  translation 98 11 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
-  name "wall_58"
-  boundingObject Box { size 0.15 16.15 1.2 }
-  locked TRUE
-}
-Solid {
-  translation 98 33 0.6
-  children [ Shape { appearance PBRAppearance { baseColor 0.93 0.93 0.9 roughness 0.7 metalness 0 } geometry Box { size 0.15 16.15 1.2 } } ]
-  name "wall_59"
-  boundingObject Box { size 0.15 16.15 1.2 }
+  boundingObject Box { size 5.15 0.15 1.2 }
   locked TRUE
 }
 Solid {
@@ -496,54 +485,54 @@ Solid {
   boundingObject Box { size 0.15 44 1.2 }
   locked TRUE
 }
-Pose { translation 10.1 33 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
+Pose { translation 7.5008 35.2512 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
 Solid {
-  translation 10.1 33.85 0.25
-  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.9 0.15 0.5 } } ]
+  translation 6.7935 35.7226 0.25
+  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.15 0.9 0.5 } } ]
   name "charger_F2_CS_PH_1"
-  boundingObject Box { size 0.9 0.15 0.5 }
+  boundingObject Box { size 0.15 0.9 0.5 }
   locked TRUE
 }
-Pose { translation 11.9 33 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
+Pose { translation 8.4992 36.7488 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
 Solid {
-  translation 11.9 33.85 0.25
-  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.9 0.15 0.5 } } ]
+  translation 7.792 37.2203 0.25
+  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.15 0.9 0.5 } } ]
   name "charger_F2_CS_PH_2"
-  boundingObject Box { size 0.9 0.15 0.5 }
+  boundingObject Box { size 0.15 0.9 0.5 }
   locked TRUE
 }
-Pose { translation 11 11 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
+Pose { translation 99 36 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
 Solid {
-  translation 11 10.15 0.25
+  translation 99.51 36.68 0.25
   children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.9 0.15 0.5 } } ]
   name "charger_F2_CS_ST_1"
   boundingObject Box { size 0.9 0.15 0.5 }
   locked TRUE
 }
-Pose { translation 91 11 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
+Pose { translation 99 4 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
 Solid {
-  translation 91 10.15 0.25
+  translation 99.4596 3.285 0.25
   children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.9 0.15 0.5 } } ]
   name "charger_F2_CS_WS_1"
   boundingObject Box { size 0.9 0.15 0.5 }
   locked TRUE
 }
-Pose { translation 96.8 22 0.022 children [ Shape { appearance PBRAppearance { baseColor 0.3 0.85 0.9 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
+Pose { translation 98.5 21.8 0.022 children [ Shape { appearance PBRAppearance { baseColor 0.3 0.85 0.9 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
 Solid {
-  translation 97.65 22 0.25
-  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.15 0.9 0.5 } } ]
+  translation 98.5 20.95 0.25
+  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.9 0.15 0.5 } } ]
   name "charger_F2_CLEAN_1"
-  boundingObject Box { size 0.15 0.9 0.5 }
+  boundingObject Box { size 0.9 0.15 0.5 }
   locked TRUE
 }
-Pose { translation 29.8 25.8 0.03 rotation 1 0 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.75 0.55 0.2 roughness 1 metalness 0 } geometry Cylinder { height 0.01 radius 0.35 } } ] }
-Pose { translation 45.8 25.8 0.03 rotation 1 0 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.75 0.55 0.2 roughness 1 metalness 0 } geometry Cylinder { height 0.01 radius 0.35 } } ] }
-Pose { translation 61.8 25.8 0.03 rotation 1 0 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.75 0.55 0.2 roughness 1 metalness 0 } geometry Cylinder { height 0.01 radius 0.35 } } ] }
-Pose { translation 77.8 25.8 0.03 rotation 1 0 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.75 0.55 0.2 roughness 1 metalness 0 } geometry Cylinder { height 0.01 radius 0.35 } } ] }
-Pose { translation 61.8 18.2 0.03 rotation 1 0 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.75 0.55 0.2 roughness 1 metalness 0 } geometry Cylinder { height 0.01 radius 0.35 } } ] }
+Pose { translation 40 24.2 0.03 rotation 1 0 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.75 0.55 0.2 roughness 1 metalness 0 } geometry Cylinder { height 0.01 radius 0.35 } } ] }
+Pose { translation 61 24.2 0.03 rotation 1 0 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.75 0.55 0.2 roughness 1 metalness 0 } geometry Cylinder { height 0.01 radius 0.35 } } ] }
+Pose { translation 82 24.2 0.03 rotation 1 0 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.75 0.55 0.2 roughness 1 metalness 0 } geometry Cylinder { height 0.01 radius 0.35 } } ] }
+Pose { translation 20 21.8 0.03 rotation 1 0 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.75 0.55 0.2 roughness 1 metalness 0 } geometry Cylinder { height 0.01 radius 0.35 } } ] }
+Pose { translation 58 9.5 0.03 rotation 1 0 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.75 0.55 0.2 roughness 1 metalness 0 } geometry Cylinder { height 0.01 radius 0.35 } } ] }
 DEF MED_01 Robot {
-  translation 10.1 33 0.082
-  rotation 0 0 1 -1.5708
+  translation 7.5008 35.2512 0.082
+  rotation 0 0 1 -0.588
   children [
     Pose { translation 0 0 0.08 children [ Shape { appearance PBRAppearance { baseColor 0.15 0.45 0.9 roughness 0.5 metalness 0 } geometry Box { size 0.5 0.36 0.14 } } ] }
     Pose { translation 0.245 0 0.11 children [ Shape { appearance PBRAppearance { baseColor 1 1 0.8 roughness 0.7 metalness 0 emissiveColor 0.9 0.9 0.6 } geometry Box { size 0.02 0.2 0.03 } } ] }
@@ -629,8 +618,8 @@ DEF MED_01 Robot {
   physics Physics { density -1 mass 15 centerOfMass [ 0 0 0.02 ] }
 }
 DEF MED_02 Robot {
-  translation 11.9 33 0.082
-  rotation 0 0 1 -1.5708
+  translation 8.4992 36.7488 0.082
+  rotation 0 0 1 -0.588
   children [
     Pose { translation 0 0 0.08 children [ Shape { appearance PBRAppearance { baseColor 0.15 0.45 0.9 roughness 0.5 metalness 0 } geometry Box { size 0.5 0.36 0.14 } } ] }
     Pose { translation 0.245 0 0.11 children [ Shape { appearance PBRAppearance { baseColor 1 1 0.8 roughness 0.7 metalness 0 emissiveColor 0.9 0.9 0.6 } geometry Box { size 0.02 0.2 0.03 } } ] }
@@ -716,8 +705,8 @@ DEF MED_02 Robot {
   physics Physics { density -1 mass 15 centerOfMass [ 0 0 0.02 ] }
 }
 DEF SUP_01 Robot {
-  translation 11 11 0.082
-  rotation 0 0 1 1.5708
+  translation 99 36 0.082
+  rotation 0 0 1 -2.2143
   children [
     Pose { translation 0 0 0.08 children [ Shape { appearance PBRAppearance { baseColor 0.15 0.65 0.35 roughness 0.5 metalness 0 } geometry Box { size 0.5 0.36 0.14 } } ] }
     Pose { translation 0.245 0 0.11 children [ Shape { appearance PBRAppearance { baseColor 1 1 0.8 roughness 0.7 metalness 0 emissiveColor 0.9 0.9 0.6 } geometry Box { size 0.02 0.2 0.03 } } ] }
@@ -802,8 +791,8 @@ DEF SUP_01 Robot {
   physics Physics { density -1 mass 15 centerOfMass [ 0 0 0.02 ] }
 }
 DEF WASTE_01 Robot {
-  translation 91 11 0.082
-  rotation 0 0 1 1.5708
+  translation 99 4 0.082
+  rotation 0 0 1 2.1421
   children [
     Pose { translation 0 0 0.08 children [ Shape { appearance PBRAppearance { baseColor 0.55 0.42 0.28 roughness 0.5 metalness 0 } geometry Box { size 0.5 0.36 0.14 } } ] }
     Pose { translation 0.245 0 0.11 children [ Shape { appearance PBRAppearance { baseColor 1 1 0.8 roughness 0.7 metalness 0 emissiveColor 0.9 0.9 0.6 } geometry Box { size 0.02 0.2 0.03 } } ] }
@@ -876,8 +865,8 @@ DEF WASTE_01 Robot {
   physics Physics { density -1 mass 15 centerOfMass [ 0 0 0.02 ] }
 }
 DEF CLEAN_01 Robot {
-  translation 96.8 22 0.082
-  rotation 0 0 1 3.1416
+  translation 98.5 21.8 0.082
+  rotation 0 0 1 1.5708
   children [
     Pose { translation 0 0 0.08 children [ Shape { appearance PBRAppearance { baseColor 0.1 0.65 0.7 roughness 0.5 metalness 0 } geometry Box { size 0.5 0.36 0.14 } } ] }
     Pose { translation 0.245 0 0.11 children [ Shape { appearance PBRAppearance { baseColor 1 1 0.8 roughness 0.7 metalness 0 emissiveColor 0.9 0.9 0.6 } geometry Box { size 0.02 0.2 0.03 } } ] }

@@ -1,7 +1,7 @@
 {
   "name": "F2 giờ cao điểm: 7 việc, 3 robot",
   "floor": "F2",
-  "note": "Thời gian tính bằng giây so với lúc chạy demo. speedFactor 0.72 và serviceSeconds 6 đo từ lần chạy Webots 21/11/2026.",
+  "note": "Thời gian tính bằng giây so với lúc chạy demo. speedFactor 0.72 và serviceSeconds 6 đo từ lần chạy Webots 21/11/2026. Hạn giao tính lại 12/12/2026 theo bản đồ v3: giữ nguyên độ dư của từng việc so với bản cũ.",
   "config": {
     "serviceSeconds": 6,
     "speedFactor": 0.72
@@ -13,7 +13,7 @@
       "robotType": "SUPPLY_CART",
       "pickup": "F2-STORE",
       "dropoff": "F2-SURG",
-      "deadlineInSec": 297,
+      "deadlineInSec": 264,
       "item": "VT-GANG",
       "qty": 5
     },
@@ -23,7 +23,7 @@
       "robotType": "SUPPLY_CART",
       "pickup": "F2-STORE",
       "dropoff": "F2-PEDS",
-      "deadlineInSec": 310,
+      "deadlineInSec": 390,
       "item": "VT-BONG",
       "qty": 10
     },
@@ -33,7 +33,7 @@
       "robotType": "MED_CART",
       "pickup": "F2-PHARM",
       "dropoff": "F2-LAB",
-      "deadlineInSec": 277,
+      "deadlineInSec": 345,
       "item": "TH-NACL",
       "qty": 15
     },
@@ -43,7 +43,7 @@
       "robotType": "MED_CART",
       "pickup": "F2-PHARM",
       "dropoff": "F2-RESP",
-      "deadlineInSec": 332,
+      "deadlineInSec": 365,
       "item": "TH-SIRO",
       "qty": 20
     },
@@ -53,7 +53,7 @@
       "robotType": "SUPPLY_CART",
       "pickup": "F2-STORE",
       "dropoff": "F2-WARD-B",
-      "deadlineInSec": 476,
+      "deadlineInSec": 632,
       "item": "VT-BONG",
       "qty": 5
     },
@@ -63,7 +63,7 @@
       "robotType": "SUPPLY_CART",
       "pickup": "F2-STORE",
       "dropoff": "F2-RESP",
-      "deadlineInSec": 325,
+      "deadlineInSec": 283,
       "item": "VT-KIMTIEM",
       "qty": 10
     },
@@ -73,7 +73,7 @@
       "robotType": "MED_CART",
       "pickup": "F2-PHARM",
       "dropoff": "F2-LAB",
-      "deadlineInSec": 152,
+      "deadlineInSec": 220,
       "item": "TH-PARA",
       "qty": 15
     }
