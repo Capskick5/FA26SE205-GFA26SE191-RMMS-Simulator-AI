@@ -141,6 +141,8 @@ class Radio:
         c.will_set(f"rmms/v1/{rid}/connection", json.dumps({"robotId": rid, "connection": "OFFLINE"}), qos=1, retain=True)
         c.on_connect = self._on_connect
         c.on_message = lambda cl, u, msg: self.inbox.put(msg.payload)
+        if os.environ.get("MQTT_USER"):                 # THÊM (11/12): broker có mật khẩu (dev-up truyền vào)
+            c.username_pw_set(os.environ["MQTT_USER"], os.environ.get("MQTT_PASS"))
         c.reconnect_delay_set(1, 5)
         c.connect_async(MQTT_HOST, MQTT_PORT, keepalive=10)
         c.loop_start()
