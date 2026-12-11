@@ -61,6 +61,9 @@ TIMEOUT_BY_ITEM = {"TH": 180, "VT": 300, "MAU": 120}   # hết giờ chờ (giâ
 GRACE_S = 120                         # điểm GIAO hết giờ → báo Operator; im lặng thêm 2 phút thì robot tự đi tiếp (A1_GRACE)
 DEPART_S = 15                         # điểm GIAO: ngăn đã trống mà không ai bấm nút → tự đi sau 15 s (A2)
 RETURN_WAIT_S = 60                    # điểm RETURN: chờ người lấy hàng hụt ra tối đa 60 s rồi về trạm
+STUCK_S = 60                          # THÊM (11/12): đang chạy mà 60 s không tiến thêm 0.5 m về điểm kế → coi là KẸT
+STUCK_PROGRESS_M = 0.5                #   (vd hành lang hẹp hơn thân robot) → báo ERROR/OBSTACLE như vật cản thật
+STUCK_RETRY_S = 20                    #   rồi 20 s sau tự thử đi tiếp; vẫn kẹt thì báo lại
 BATTERY_PER_M = 0.15                  # % pin mỗi mét
 BATTERY_LOW, BATTERY_CRITICAL = 15, 10   # % — khớp cấu hình backend (Battery.WarningPercent / CriticalPercent)
 RESCUE_BATTERY = 60                   # người tới thay/sạc pin tại chỗ (lệnh RECOVER) → pin lên mức này
@@ -138,6 +141,8 @@ class Radio:
         c.will_set(f"rmms/v1/{rid}/connection", json.dumps({"robotId": rid, "connection": "OFFLINE"}), qos=1, retain=True)
         c.on_connect = self._on_connect
         c.on_message = lambda cl, u, msg: self.inbox.put(msg.payload)
+        if os.environ.get("MQTT_USER"):                 # THÊM (11/12): broker có mật khẩu (dev-up truyền vào)
+            c.username_pw_set(os.environ["MQTT_USER"], os.environ.get("MQTT_PASS"))
         c.reconnect_delay_set(1, 5)
         c.connect_async(MQTT_HOST, MQTT_PORT, keepalive=10)
         c.loop_start()
@@ -318,6 +323,7 @@ class RmmsRobot:
         self.force_charge = False          # lệnh CHARGE: về trạm thì sạc, kể cả pin còn cao
         self.ordered_until = None          # đang sạc theo lệnh CHARGE: sạc tới 100% và tới mốc giờ này mới xong
         self.mode = "ACTIVE"               # SUSPENDED / MAINTENANCE: không nhận chuyến mới (contracts/mqtt.md v1.1)
+        self.stuck = None                  # THÊM (11/12): theo dõi kẹt [khoá điểm đang tới, khoảng cách tốt nhất, giờ tiến gần nhất, giờ xét gần nhất]
 
     def event(self, payload):
         self.radio.send_event({"orderId": self.order_id, **payload})
@@ -714,6 +720,8 @@ class RmmsRobot:
         last = self.i == len(self.path) - 1
         tol = STOP_TOL if (stop is not None or last) else PASS_TOL
         d = self.drive.toward(self.x, self.y, self.th, tx, ty, self.speed, stop is not None or last, moved)
+        if self.check_stuck(d):
+            return
         if d < tol:
             if stop is not None and self.status == "MOVING":
                 self.status, self.at_stop = "AT_STOP", stop
@@ -723,6 +731,32 @@ class RmmsRobot:
                 return
             self.i += 1
             self._after_point()
+
+    def check_stuck(self, d):
+        """THÊM (11/12): robot chỉ né bằng cảm biến, chỗ quá hẹp sẽ xoay mãi mà vẫn báo MOVING.
+        Không tiến thêm STUCK_PROGRESS_M về điểm đang tới trong STUCK_S giây → dừng, báo ERROR/OBSTACLE
+        (backend mở sự cố "Vật cản trên đường"), STUCK_RETRY_S giây sau tự thử lại (RECOVERED, như FAULT OBSTACLE N)."""
+        now = self.robot.getTime()
+        key = (self.order_id, self.i, self.status)
+        s = self.stuck
+        if s is None or s[0] != key or now - s[3] > 1.0:     # điểm mới / vừa dừng-chạy lại → đếm lại từ đầu
+            self.stuck = [key, d, now, now]
+            return False
+        s[3] = now
+        if d < s[1] - STUCK_PROGRESS_M:                      # có tiến → ghi mốc mới
+            s[1], s[2] = d, now
+            return False
+        if now - s[2] < STUCK_S:
+            return False
+        self.stuck = None
+        self.before_error = self.status
+        self.status, self.error = "ERROR", "OBSTACLE"
+        self.obstacle_until = now + STUCK_RETRY_S
+        self.drive.stop()
+        print(f"[{self.rid}] KẸT: {STUCK_S} s không tiến được về {self.path[self.i][0]} → báo vật cản, "
+              f"thử lại sau {STUCK_RETRY_S} s", flush=True)
+        self.send_state()
+        return True
 
     def check_battery(self):
         """Pin ≤ 15%: báo BATTERY_LOW một lần. Pin ≤ 10% khi đang làm việc: DỪNG TẠI CHỖ, báo BATTERY_CRITICAL

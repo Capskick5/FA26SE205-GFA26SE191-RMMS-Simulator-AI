@@ -90,6 +90,8 @@ class Nurse:
         topics = [(f"rmms/v1/{r}/{k}", q) for r in self.robots for k, q in (("order", 1), ("command", 1), ("state", 0))]
         c.on_connect = lambda cl, *a: cl.subscribe(topics + [("rmms/sim/nurse", 1)])
         c.on_message = lambda cl, u, m: self.inbox.put((m.topic, m.payload))
+        if os.environ.get("MQTT_USER"):                 # THÊM (11/12): broker có mật khẩu (dev-up truyền vào)
+            c.username_pw_set(os.environ["MQTT_USER"], os.environ.get("MQTT_PASS"))
         c.reconnect_delay_set(1, 5)
         c.connect_async(HOST, PORT, 10)
         c.loop_start()

@@ -41,6 +41,8 @@ HOST, PORT = os.environ.get("MQTT_HOST", "127.0.0.1"), int(os.environ.get("MQTT_
 def client(name):
     c = (mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=name)
          if hasattr(mqtt, "CallbackAPIVersion") else mqtt.Client(client_id=name))
+    if os.environ.get("MQTT_USER"):                     # broker có mật khẩu: dùng tài khoản backend
+        c.username_pw_set(os.environ["MQTT_USER"], os.environ.get("MQTT_PASS"))
     try:
         c.connect(HOST, PORT, 30)
     except OSError:
