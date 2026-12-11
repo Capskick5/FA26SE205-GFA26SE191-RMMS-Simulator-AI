@@ -3,7 +3,7 @@
     python tools/build_world.py          # tầng F2 → worlds/rmms_F2.wbt
     python tools/build_world.py F3
 
-KHÔNG sửa file .wbt bằng tay: đổi bản đồ thì sửa JSON (hoặc FE rồi chạy fe_to_map.py) và chạy lại lệnh này.
+KHÔNG sửa file .wbt bằng tay. Bản đồ thật lấy từ backend: chạy tools/sync_map.py (tự gọi lệnh này sau khi ghi JSON).
 """
 import json
 import math
@@ -260,8 +260,12 @@ def wall_segments(rooms, W, H):
         for side, (ax, ay, bx, by) in sides.items():
             if side == door["side"]:
                 half = door["width"] / 2
-                add(ax, ay, door["x"] - half, by)
-                add(door["x"] + half, ay, bx, by)
+                if side in "SN":                        # tường ngang: cửa cắt theo x
+                    add(ax, ay, door["x"] - half, by)
+                    add(door["x"] + half, ay, bx, by)
+                else:                                   # tường dọc (W/E): cửa cắt theo y
+                    add(ax, ay, bx, door["y"] - half)
+                    add(ax, door["y"] + half, bx, by)
             else:
                 add(ax, ay, bx, by)
     return sorted(segs)
@@ -333,25 +337,32 @@ def build():
 
     # trạm sạc: mỗi cổng một tấm đỗ + tấm lưng (robot đỗ quay mặt ra hành lang)
     homes = {}
-    corr_y = (data["corridors"][0]["rect"][1] + data["corridors"][0]["rect"][3]) / 2
+    corr_y = ((data["corridors"][0]["rect"][1] + data["corridors"][0]["rect"][3]) / 2) if data["corridors"] else H / 2
     for l in data["locations"]:
         if l["kind"] not in ("CHARGER", "CLEAN_STATION"):
             continue
         ports = l.get("ports", 1)
-        in_corridor = abs(l["y"] - corr_y) < 1
+        in_corridor = l.get("in_corridor", abs(l["y"] - corr_y) < 1)
         for p in range(ports):
             off = (p - (ports - 1) / 2) * PORT_GAP
-            if in_corridor:                          # trạm ở cuối hành lang: đỗ quay mặt về phía tây
+            if "heading" in l:                       # sync_map.py: quay mặt về điểm đi ra đầu tiên, các cổng xếp ngang
+                yaw = l["heading"]
+                px, py = l["x"] - math.sin(yaw) * off, l["y"] + math.cos(yaw) * off
+                back = (-0.85 * math.cos(yaw), -0.85 * math.sin(yaw))
+                along_x = abs(math.cos(yaw)) >= abs(math.sin(yaw))
+            elif in_corridor:                        # trạm ở cuối hành lang: đỗ quay mặt về phía tây
                 px, py, yaw, back = l["x"], l["y"] + off, math.pi, (0.85, 0)
+                along_x = True
             else:
                 faces_south = l["y"] > corr_y        # phòng phía bắc → quay mặt về nam (ra cửa)
                 px, py = l["x"] + off, l["y"]
                 yaw = -math.pi / 2 if faces_south else math.pi / 2
                 back = (0, 0.85 if faces_south else -0.85)
+                along_x = False
             homes.setdefault(l["code"], []).append((px, py, yaw))
             pad_color = (0.3, 0.85, 0.9) if l["kind"] == "CLEAN_STATION" else (1, 0.85, 0.1)
             out.append(pose((px, py, 0.022), box((0.8, 0.8, 0.008), pad_color, rough=1)))
-            bsx, bsy = (0.15, 0.9) if in_corridor else (0.9, 0.15)
+            bsx, bsy = (0.15, 0.9) if along_x else (0.9, 0.15)
             out.append(f"""Solid {{
   translation {vec(px + back[0], py + back[1], 0.25)}
   children [ {box((bsx, bsy, 0.5), (0.2, 0.2, 0.22), metal=0.4)} ]
