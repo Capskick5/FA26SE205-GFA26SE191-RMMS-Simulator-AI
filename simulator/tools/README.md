@@ -1,24 +1,40 @@
 # tools — tạo world Webots từ bản đồ
 
-Hai lệnh, chạy theo thứ tự, **đứng ở thư mục `simulator`** (không phải trong `tools`):
+## Cách chuẩn: lấy bản đồ từ backend (một nguồn duy nhất)
+
+Bản đồ thật nằm ở **backend** (bản đồ đã publish trong database). Webots phải khớp với nó,
+vì backend gửi cho robot đường đi theo đúng toạ độ đó. Đứng ở thư mục `simulator`:
 
 ```
-$env:FE_ENGINE = 'D:\RMMS\capstone-project\src\legacy\engine.js'   # đường dẫn engine.js của FE trên máy
-python tools/fe_to_map.py        # B1: lấy bản đồ tầng F2 từ code FE  → map/F2.json
-python tools/build_world.py      # B2: map/F2.json                    → worlds/rmms_F2.wbt
+$env:RMMS_PASSWORD = '<mật khẩu Admin12345>'     # không có thì script hỏi khi chạy
+python tools/sync_map.py F2 F3                      # → map/F2.json, map/F3.json → worlds/rmms_F2.wbt, rmms_F3.wbt
 ```
 
-Tầng khác: thêm tên tầng vào cuối cả 2 lệnh. Hiện có F2 và F3: `python tools/fe_to_map.py F3` rồi `python tools/build_world.py F3`.
+Cần backend đang chạy (`D:\RMMS\dev-up.ps1`). Tầng mới Admin vừa nhập trên web cũng làm y hệt: `python tools/sync_map.py F4`.
+Backend ở máy khác: `--api http://<máy>:5224`. Không gọi được backend: tải `GET /api/v1/floors/F2/map` về file rồi
+`python tools/sync_map.py F2 --file map_F2.json`.
 
-## Khi nào chạy lại?
-Khi có người sửa bản đồ trong FE (`capstone-project/src/legacy/engine.js`: danh sách `LOCS` hoặc `addRobot`), hoặc sửa `build_world.py`.
-Chạy lại cho **mọi tầng**. Chạy xong, trong Webots bấm **File → Reload World**.
+### Khi nào chạy lại?
+Mỗi khi bản đồ trên backend đổi: sửa Seeder (`ReferenceCatalog.cs`) rồi chạy `Seeder --apply`, hoặc Admin nhập/publish bản đồ mới.
+Chạy xong: commit `map/*.json`, `worlds/*.wbt`, `worlds/textures/*` lên repo này → cả nhóm `git pull` là có world mới.
+Trong Webots bấm **File → Reload World**.
+
+### Script tự suy ra 2 thứ backend không lưu
+| Thứ | Cách suy |
+|---|---|
+| Cửa phòng | Chỗ đoạn nối "giữa phòng → điểm `J:` ngoài hành lang" cắt tường phòng (cửa rộng 2 m) |
+| Hành lang (tô sàn) | Các đoạn nối giữa hai điểm WAYPOINT, nới ra hai bên tới sát tường phòng, tối đa 2 m mỗi bên |
+
+Tường chỉ dựng quanh phòng (chừa cửa) và quanh tầng; hành lang là khoảng trống giữa các phòng.
+Robot trong world = robot đã đăng ký trên web cho tầng đó + robot đặt sẵn trong file cũ (vd tầng mới, chưa đăng ký).
 
 ## Mỗi file làm gì
 | File | Vào | Ra |
 |---|---|---|
-| `fe_to_map.py` | `engine.js` của FE (10 px = 1 m) | `map/<tầng>.json` — phòng, điểm, đồ thị đường đi, robot (đơn vị mét) |
+| `sync_map.py` | API backend `GET /api/v1/floors/<tầng>/map`, `/robots`, `/robot-types` | `map/<tầng>.json`, rồi tự chạy `build_world.py` |
 | `build_world.py` | `map/<tầng>.json` | `worlds/rmms_<tầng>.wbt` + biển tên phòng `worlds/textures/` |
+| `fe_to_map.py` | `engine.js` của FE (bản mock) | **Cũ, chỉ dùng cho bản mock.** Bản đồ thật lấy bằng `sync_map.py` |
+| `send_order.py` | — | Gửi lệnh thử cho robot không cần backend (xem dưới) |
 
 ## Chạy hai tầng cùng lúc
 Mở mỗi world trong một cửa sổ Webots (hoặc `D:\RMMS\dev-up.ps1 -Webots F2,F3`). Client id MQTT không trùng:
@@ -37,5 +53,4 @@ python tools/send_order.py MED-01 cancel                       # huỷ, robot đ
 
 ## Lưu ý
 - **Không sửa tay** file `.wbt` và `map/*.json` — lần chạy sau sẽ ghi đè.
-- Sau này bản đồ lấy từ file JSON Admin import vào backend; khi đó chỉ thay B1, B2 giữ nguyên.
 - Cần Python 3 + Pillow (vẽ biển tên phòng). Thiếu Pillow thì world vẫn tạo được, chỉ không có biển.
