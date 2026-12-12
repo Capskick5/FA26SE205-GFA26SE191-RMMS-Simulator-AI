@@ -237,7 +237,9 @@ Chỉ backend đổi; robot luôn dùng mét.
    chuyến, nhiệm vụ, tạm ngưng và bảo trì.
 5. Backend khởi động lại khi robot đang chạy: robot vẫn `synced: true` nên không có `INIT`, pin không bị đặt lại.
 6. Database còn chuyến đang chạy mà robot vừa khởi động (không có lệnh): backend **không** tự gửi lại `order` và không tự huỷ.
-   Robot hiện "Chuyến … chưa chạy trên robot", `status` giữ `ON_TRIP` để không bị giao việc mới; người dùng xử lý.
+   Backend mở **một** sự cố `FAULT` (xử lý như robot hỏng, B1/B2) cho chuyến đó ngay khi nhận `state` đầu tiên có `synced: false`;
+   robot chuyển `ERROR`, Operator chọn trên màn Sự cố: cử người giao tay, giao lại robot khác hoặc đưa về hàng đợi. Chuyến cũ kết thúc
+   (`ABORTED`), robot hết giữ chuyến. Robot không có chuyến khởi động lại thì không mở sự cố. (Từ 12/12/2026; trước đó chuyến treo mãi.)
 
 ## 2b. `event` — chuyện xảy ra một lần
 
