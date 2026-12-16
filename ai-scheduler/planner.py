@@ -22,6 +22,7 @@ from __future__ import annotations
 import heapq
 import itertools
 import math
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -607,10 +608,17 @@ def _gain(draft: Cost, final: Cost) -> float:
     return 0.0
 
 
+_FRACTION = re.compile(r"\.(\d+)")
+
+
 def _parse_time(s):
+    """Đọc giờ ISO-8601. .NET gửi 7 chữ số lẻ giây ("…:18.6393954Z"), Python < 3.11 chỉ đọc đúng 3 hoặc 6
+    → đưa phần lẻ về đúng 6 chữ số (micro giây) trước khi đọc. Không có múi giờ thì coi là UTC."""
     if not s:
         return None
-    dt = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    text = str(s).strip().replace("Z", "+00:00").replace("z", "+00:00")
+    text = _FRACTION.sub(lambda m: "." + (m.group(1) + "000000")[:6], text, count=1)
+    dt = datetime.fromisoformat(text)
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 

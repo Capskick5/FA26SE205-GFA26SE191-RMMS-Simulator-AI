@@ -54,6 +54,8 @@ Lần sau AI trả kế hoạch dùng được thì backend tự đóng sự c�
 | `distances` | mét giữa mọi cặp điểm có trong yêu cầu (nhà, điểm lấy, khoa; một chiều là đủ). Thiếu cặp = không có đường | **Dijkstra** trên bản đồ tầng đã xuất bản (bỏ cạnh bị chặn) |
 | `config` | (tuỳ chọn) đè cấu hình mặc định, xem mục 3 | `SystemSettings` (trọng số, GRACE, β, thời gian dừng, ngưỡng pin) |
 
+**Giờ** (`now`, `availableAt`, `deadline`, `createdAt`): ISO-8601, có `Z` hoặc độ lệch múi giờ (không có thì AI coi là UTC). Phần lẻ của giây bao nhiêu chữ số cũng được (.NET gửi 7, ví dụ `2026-12-15T13:44:18.6393954Z`); AI chỉ giữ tới micro giây (6 chữ số).
+
 **BR-12:** robot không đổi tầng → mỗi lần gọi chỉ gửi **một tầng**; backend gọi riêng cho từng tầng.
 
 ## 2. Trả về

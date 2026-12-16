@@ -371,6 +371,23 @@ class EdgeCases(unittest.TestCase):
         check_invariants(self, req, out)
         self.assertEqual([s["action"] for s in out["plans"][0]["stops"]], ["PICKUP", "DELIVER"])
 
+    def test_gio_co_phan_le_giay_kieu_dotnet(self):
+        # .NET gửi 7 chữ số lẻ giây ("o"); Python < 3.11 chỉ đọc 3 hoặc 6 → trước đây trả 400, backend rơi về dự phòng
+        def req(now, free, due):
+            r = mk_req([mk_bot("R1")], [{**mk_task("T1", "A", "B"), "deadline": due}])
+            r["now"], r["busyRobots"] = now, [{**mk_bot("R9"), "availableAt": free}]
+            return r
+        tron = plan(req(NOW, "2026-11-21T08:00:05Z", "2026-11-21T08:10:00Z"))
+        for now, free, due in [("2026-11-21T08:00:00.0000000Z", "2026-11-21T08:00:05.0000000Z", "2026-11-21T08:10:00.0000000Z"),
+                               ("2026-11-21T08:00:00.0Z", "2026-11-21T08:00:05.000Z", "2026-11-21T08:10:00.000000+00:00"),
+                               ("2026-11-21T15:00:00.0000000+07:00", "2026-11-21T08:00:05z", "2026-11-21T08:10:00Z")]:
+            with self.subTest(now=now):
+                out = plan(req(now, free, due))
+                self.assertEqual((out["plans"], out["score"]["final"]), (tron["plans"], tron["score"]["final"]))
+        lech = plan(req("2026-11-21T08:00:00.6393954Z", "2026-11-21T08:00:05.6393954Z", "2026-11-21T08:10:00Z"))
+        ex = {e["taskId"]: e for e in lech["explain"]}
+        self.assertEqual(ex["T1"]["deadlineInSec"], 599)   # còn 599,36 s (đã đọc phần lẻ), output làm tròn giây
+
     def test_han_da_qua(self):
         req = mk_req([mk_bot("R1")], [mk_task("T1", "A", "B", 0, created="2026-11-21T07:00:00Z"),
                                       {**mk_task("T2", "A", "C"), "deadline": "2026-11-21T07:30:00Z"}])
