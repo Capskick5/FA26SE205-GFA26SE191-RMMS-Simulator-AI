@@ -1,0 +1,150 @@
+{
+ "now": "2026-12-15T13:34:39.750824Z",
+ "config": {
+  "priorityWeight": {
+   "NORMAL": 1,
+   "HIGH": 3,
+   "URGENT": 6
+  },
+  "graceSeconds": 60,
+  "beta": 0.005,
+  "serviceSeconds": 60,
+  "minBattery": 20,
+  "onePickupPerTrip": true,
+  "pickupOneAtATime": false,
+  "speedFactor": 1,
+  "batteryPerMeter": 0
+ },
+ "robots": [
+  {
+   "robotId": "MED-01",
+   "type": "MED_CART",
+   "node": "F2-CS-PH",
+   "speed": 1,
+   "slots": 4
+  },
+  {
+   "robotId": "MED-02",
+   "type": "MED_CART",
+   "node": "F2-CS-PH",
+   "speed": 1,
+   "slots": 4
+  },
+  {
+   "robotId": "SUP-01",
+   "type": "SUPPLY_CART",
+   "node": "F2-CS-ST",
+   "speed": 0.7,
+   "slots": 3
+  }
+ ],
+ "busyRobots": [
+  {
+   "robotId": "MED-04",
+   "type": "MED_CART",
+   "node": "F2-CS-PH",
+   "speed": 1,
+   "slots": 4,
+   "availableAt": "2026-12-15T13:34:39.750824Z"
+  },
+  {
+   "robotId": "WASTE-01",
+   "type": "WASTE_CART",
+   "node": "F2-CS-WS",
+   "speed": 0.7,
+   "slots": 0,
+   "availableAt": "2026-12-15T13:44:18.6393954Z"
+  },
+  {
+   "robotId": "CLEAN-01",
+   "type": "CLEAN_BOT",
+   "node": "F2-CLEAN",
+   "speed": 0.5,
+   "slots": 0,
+   "availableAt": "2026-12-15T13:34:39.750824Z"
+  }
+ ],
+ "tasks": [
+  {
+   "taskId": "NV-1005",
+   "priority": "NORMAL",
+   "robotType": "MED_CART",
+   "pickup": "F2-PHARM",
+   "dropoff": "F2-RESP",
+   "slots": 1,
+   "deadline": "2026-12-15T15:24:00Z"
+  },
+  {
+   "taskId": "NV-1014",
+   "priority": "NORMAL",
+   "robotType": "SUPPLY_CART",
+   "pickup": "F2-STORE",
+   "dropoff": "F2-PEDS",
+   "slots": 1
+  },
+  {
+   "taskId": "NV-1013",
+   "priority": "NORMAL",
+   "robotType": "SUPPLY_CART",
+   "pickup": "F2-STORE",
+   "dropoff": "F2-WARD-A",
+   "slots": 1,
+   "deadline": "2026-12-15T16:24:00Z"
+  }
+ ],
+ "distances": {
+  "F2-CLEAN": {
+   "F2-CS-PH": 101.91,
+   "F2-CS-ST": 17.7,
+   "F2-CS-WS": 45.52,
+   "F2-PEDS": 30.7,
+   "F2-PHARM": 94.7,
+   "F2-RESP": 47.2,
+   "F2-STORE": 12.7,
+   "F2-WARD-A": 72.7
+  },
+  "F2-CS-PH": {
+   "F2-CS-ST": 112.21,
+   "F2-CS-WS": 117.03,
+   "F2-PEDS": 89.21,
+   "F2-PHARM": 7.21,
+   "F2-RESP": 90.71,
+   "F2-STORE": 107.21,
+   "F2-WARD-A": 47.21
+  },
+  "F2-CS-ST": {
+   "F2-CS-WS": 55.82,
+   "F2-PEDS": 41,
+   "F2-PHARM": 105,
+   "F2-RESP": 57.5,
+   "F2-STORE": 5,
+   "F2-WARD-A": 83
+  },
+  "F2-CS-WS": {
+   "F2-PEDS": 45.82,
+   "F2-PHARM": 109.82,
+   "F2-RESP": 38.32,
+   "F2-STORE": 50.82,
+   "F2-WARD-A": 87.82
+  },
+  "F2-PEDS": {
+   "F2-PHARM": 82,
+   "F2-RESP": 47.5,
+   "F2-STORE": 36,
+   "F2-WARD-A": 60
+  },
+  "F2-PHARM": {
+   "F2-RESP": 83.5,
+   "F2-STORE": 100,
+   "F2-WARD-A": 40
+  },
+  "F2-RESP": {
+   "F2-STORE": 52.5,
+   "F2-WARD-A": 61.5
+  },
+  "F2-STORE": {
+   "F2-WARD-A": 78
+  },
+  "F2-WARD-A": {}
+ }
+}
