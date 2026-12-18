@@ -1,6 +1,6 @@
 # demo-data — file mẫu để chạy thử và demo RMMS
 
-Bộ file này kiểm lần cuối ngày 18/12/2026 trên backend `3a88191`. Mỗi file ghi trong tên kết quả phải ra:
+Bộ file này kiểm lần cuối ngày 18/12/2026 trên backend có bản sửa D-14b. Mỗi file ghi trong tên kết quả phải ra:
 **DUNG** = được nhận, **CO-LOI** = có dòng đúng và dòng sai, **SAI** = bị từ chối.
 
 ## 1. Tầng 2–3: có sẵn trên mọi máy
@@ -34,7 +34,8 @@ python demo-data/tools/nap_tang_4_5.py        # hỏi mật khẩu Admin12345; t
 | T2_01_DUNG_3-dong | Operator1 | 3/3 đúng |
 | T2_02_CO-LOI_3-dung-5-sai | Operator1 | 3 đúng; 5 sai: khoa không có, mã hàng không có, số lượng 0, quá 600, khoa tầng 3 |
 | T2_03_SAI_quen-xoa-dong-vi-du | Operator1 | dòng ví dụ bị báo lỗi, dòng thật vẫn đi |
-| T2_04_D-14b_mau-xet-nghiem-toi-khoa-dieu-tri | Operator1 | **đúng ra phải bị từ chối** (mẫu chỉ tới phòng xét nghiệm). 18/12 hệ thống VẪN NHẬN — lỗi D-14b chưa sửa |
+| T2_04_SAI_mau-xet-nghiem-toi-khoa-dieu-tri | Operator1 | bị từ chối: mẫu xét nghiệm chỉ giao tới Phòng xét nghiệm (D-14b đã sửa) |
+| T2_05_DUNG_mau-xet-nghiem-toi-phong-xet-nghiem | Operator1 | 1/1 đúng: Phòng lấy máu → Phòng xét nghiệm |
 | T3_01_DUNG_2-dong | Operator2 | 2/2 đúng |
 | T4_01_DUNG_3-dong | Operator tầng 4 (Admin tạo) | 3/3 đúng |
 | T4_02_CO-LOI_2-dung-3-sai | Operator tầng 4 | 2 đúng; 3 sai: khoa không có, khoa tầng 2, số lượng âm |

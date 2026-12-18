@@ -57,7 +57,8 @@ book("T2_02_CO-LOI_3-dung-5-sai.xlsx", [["", "F2-ICU", "TH-NORA", 4, "Khẩn", "
     ["", "F2-ICU", "XX-KHONG-CO", 5, "Thường", "", "SAI: mã hàng không có"], ["", "F2-ICU", "TH-PARA", 0, "Thường", "", "SAI: số lượng 0"],
     ["", "F2-ICU", "TH-PARA", 700, "Thường", "", "SAI: quá 600 một dòng"], ["", "F3-OBS", "TH-PARA", 5, "Thường", "", "SAI: khoa tầng 3"]])
 book("T2_03_SAI_quen-xoa-dong-vi-du.xlsx", [["", "F2-WARD-B", "TH-PARA", 10, "Cao", "", "dòng thật"]], keep_example=True)
-book("T2_04_D-14b_mau-xet-nghiem-toi-khoa-dieu-tri.xlsx", [["", "F2-WARD-A", "XN-MAU", 2, "Cao", "", "Mẫu máu đi khoa điều trị"]])
+book("T2_04_SAI_mau-xet-nghiem-toi-khoa-dieu-tri.xlsx", [["", "F2-WARD-A", "XN-MAU", 2, "Cao", "", "Mẫu máu đi khoa điều trị"]])
+book("T2_05_DUNG_mau-xet-nghiem-toi-phong-xet-nghiem.xlsx", [["", "F2-LAB", "XN-MAU", 2, "Cao", "", "Mẫu máu tới Phòng xét nghiệm"]])
 book("T3_01_DUNG_2-dong.xlsx", [["", "F3-OBS", "TH-PARA", 8, "Thường", "", ""], ["", "F3-SURG-A", "TH-PARA", 6, "Cao", "", ""]])
 book("T4_01_DUNG_3-dong.xlsx", [["", "F4-PEDS", "TH-PARA", 10, "Cao", "", "Nhi tầng 4"], ["", "F4-ICU", "TH-NORA", 5, "Khẩn", "", ""], ["", "F4-SURG", "VT-GANG-M", 10, "Thường", "", ""]])
 book("T4_02_CO-LOI_2-dung-3-sai.xlsx", [["", "F4-PEDS", "TH-PARA", 6, "Thường", "", "dòng đúng"], ["", "F4-WARD-A", "TH-NACL", 8, "Cao", "", "dòng đúng"],
