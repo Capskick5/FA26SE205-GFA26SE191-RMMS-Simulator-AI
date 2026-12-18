@@ -389,8 +389,15 @@ class RmmsRobot:
             return False
         if not missing or w["confirmedBy"]:
             by = w["confirmedBy"] or "SENSOR"
-            print(f"[{self.rid}] {'CẢM BIẾN xác nhận' if by == 'SENSOR' else 'OPERATOR bấm xác nhận'}: "
-                  f"đã {'lấy đủ hàng' if w['load'] else 'giao xong, ngăn trống'}", flush=True)
+            # Operator cho đi khi ngăn chưa đúng (người nhận vắng / kho chưa xếp đủ): log phải nói thật ngăn nào còn hàng hoặc còn trống.
+            slots = ", ".join(str(self.task_slot[t]) for t in missing)
+            if not missing:
+                what = "đã lấy đủ hàng" if w["load"] else "đã giao xong, ngăn trống"
+            elif w["load"]:
+                what = f"đi với phần đã có, ngăn {slots} chưa có hàng"
+            else:
+                what = f"cho đi tiếp, ngăn {slots} vẫn còn hàng"
+            print(f"[{self.rid}] {'CẢM BIẾN xác nhận' if by == 'SENSOR' else 'OPERATOR bấm xác nhận'}: {what}", flush=True)
             if by == "SENSOR" and w["action"] == "DELIVER" and not w["button"]:
                 w["phase"], w["left"] = "DEPARTING", w["depart"]
                 return False
