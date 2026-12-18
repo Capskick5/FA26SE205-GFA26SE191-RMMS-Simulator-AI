@@ -1,0 +1,492 @@
+{
+ "widthM": 102,
+ "heightM": 44,
+ "nodes": [
+  {
+   "code": "F4-BLOOD",
+   "nodeType": "STOP",
+   "x": 56.0,
+   "y": 16.0
+  },
+  {
+   "code": "F4-CARD",
+   "nodeType": "STOP",
+   "x": 36.0,
+   "y": 13.0
+  },
+  {
+   "code": "F4-CLEAN",
+   "nodeType": "CHARGER",
+   "x": 98.5,
+   "y": 21.8
+  },
+  {
+   "code": "F4-COR-1",
+   "nodeType": "WAYPOINT",
+   "x": 3.0,
+   "y": 23.0
+  },
+  {
+   "code": "F4-COR-2",
+   "nodeType": "WAYPOINT",
+   "x": 46.5,
+   "y": 23.0
+  },
+  {
+   "code": "F4-COR-3",
+   "nodeType": "WAYPOINT",
+   "x": 84.5,
+   "y": 23.0
+  },
+  {
+   "code": "F4-COR-4",
+   "nodeType": "WAYPOINT",
+   "x": 100.0,
+   "y": 23.0
+  },
+  {
+   "code": "F4-COR-5",
+   "nodeType": "WAYPOINT",
+   "x": 46.5,
+   "y": 10.0
+  },
+  {
+   "code": "F4-COR-6",
+   "nodeType": "WAYPOINT",
+   "x": 84.5,
+   "y": 10.0
+  },
+  {
+   "code": "F4-CS-PH",
+   "nodeType": "CHARGER",
+   "x": 8.0,
+   "y": 36.0
+  },
+  {
+   "code": "F4-CS-ST",
+   "nodeType": "CHARGER",
+   "x": 99.0,
+   "y": 36.0
+  },
+  {
+   "code": "F4-CS-WS",
+   "nodeType": "CHARGER",
+   "x": 99.0,
+   "y": 4.0
+  },
+  {
+   "code": "F4-ICU",
+   "nodeType": "STOP",
+   "x": 13.5,
+   "y": 13.0
+  },
+  {
+   "code": "F4-LAB",
+   "nodeType": "STOP",
+   "x": 74.0,
+   "y": 16.0
+  },
+  {
+   "code": "F4-PEDS",
+   "nodeType": "STOP",
+   "x": 78.0,
+   "y": 32.0
+  },
+  {
+   "code": "F4-PHARM",
+   "nodeType": "STOP",
+   "x": 14.0,
+   "y": 32.0
+  },
+  {
+   "code": "F4-RESP",
+   "nodeType": "STOP",
+   "x": 70.5,
+   "y": 5.0
+  },
+  {
+   "code": "F4-STORE",
+   "nodeType": "STOP",
+   "x": 96.0,
+   "y": 32.0
+  },
+  {
+   "code": "F4-SURG",
+   "nodeType": "STOP",
+   "x": 52.5,
+   "y": 5.0
+  },
+  {
+   "code": "F4-WARD-A",
+   "nodeType": "STOP",
+   "x": 36.0,
+   "y": 32.0
+  },
+  {
+   "code": "F4-WARD-B",
+   "nodeType": "STOP",
+   "x": 57.0,
+   "y": 32.0
+  },
+  {
+   "code": "F4-WASTE",
+   "nodeType": "STOP",
+   "x": 94.5,
+   "y": 11.0
+  },
+  {
+   "code": "F4-WP-1",
+   "nodeType": "STOP",
+   "x": 40.0,
+   "y": 24.2
+  },
+  {
+   "code": "F4-WP-2",
+   "nodeType": "STOP",
+   "x": 61.0,
+   "y": 24.2
+  },
+  {
+   "code": "F4-WP-3",
+   "nodeType": "STOP",
+   "x": 82.0,
+   "y": 24.2
+  },
+  {
+   "code": "F4-WP-4",
+   "nodeType": "STOP",
+   "x": 20.0,
+   "y": 21.8
+  },
+  {
+   "code": "F4-WP-5",
+   "nodeType": "STOP",
+   "x": 58.0,
+   "y": 9.5
+  },
+  {
+   "code": "J:F4-BLOOD",
+   "nodeType": "WAYPOINT",
+   "x": 56.0,
+   "y": 10.0
+  },
+  {
+   "code": "J:F4-CLEAN",
+   "nodeType": "WAYPOINT",
+   "x": 98.5,
+   "y": 23.0
+  },
+  {
+   "code": "J:F4-ICU",
+   "nodeType": "WAYPOINT",
+   "x": 13.5,
+   "y": 23.0
+  },
+  {
+   "code": "J:F4-LAB",
+   "nodeType": "WAYPOINT",
+   "x": 74.0,
+   "y": 10.0
+  },
+  {
+   "code": "J:F4-PEDS",
+   "nodeType": "WAYPOINT",
+   "x": 78.0,
+   "y": 23.0
+  },
+  {
+   "code": "J:F4-PHARM",
+   "nodeType": "WAYPOINT",
+   "x": 14.0,
+   "y": 23.0
+  },
+  {
+   "code": "J:F4-RESP",
+   "nodeType": "WAYPOINT",
+   "x": 70.5,
+   "y": 10.0
+  },
+  {
+   "code": "J:F4-STORE",
+   "nodeType": "WAYPOINT",
+   "x": 96.0,
+   "y": 23.0
+  },
+  {
+   "code": "J:F4-SURG",
+   "nodeType": "WAYPOINT",
+   "x": 52.5,
+   "y": 10.0
+  },
+  {
+   "code": "J:F4-WARD-A",
+   "nodeType": "WAYPOINT",
+   "x": 36.0,
+   "y": 23.0
+  },
+  {
+   "code": "J:F4-WARD-B",
+   "nodeType": "WAYPOINT",
+   "x": 57.0,
+   "y": 23.0
+  },
+  {
+   "code": "J:F4-WASTE",
+   "nodeType": "WAYPOINT",
+   "x": 84.5,
+   "y": 11.0
+  },
+  {
+   "code": "J:F4-WP-1",
+   "nodeType": "WAYPOINT",
+   "x": 40.0,
+   "y": 23.0
+  },
+  {
+   "code": "J:F4-WP-2",
+   "nodeType": "WAYPOINT",
+   "x": 61.0,
+   "y": 23.0
+  },
+  {
+   "code": "J:F4-WP-3",
+   "nodeType": "WAYPOINT",
+   "x": 82.0,
+   "y": 23.0
+  },
+  {
+   "code": "J:F4-WP-4",
+   "nodeType": "WAYPOINT",
+   "x": 20.0,
+   "y": 23.0
+  },
+  {
+   "code": "J:F4-WP-5",
+   "nodeType": "WAYPOINT",
+   "x": 58.0,
+   "y": 10.0
+  }
+ ],
+ "edges": [
+  {
+   "from": "F4-BLOOD",
+   "to": "J:F4-BLOOD",
+   "distanceMeters": 6
+  },
+  {
+   "from": "F4-CARD",
+   "to": "J:F4-WARD-A",
+   "distanceMeters": 10
+  },
+  {
+   "from": "F4-CLEAN",
+   "to": "J:F4-CLEAN",
+   "distanceMeters": 1.2
+  },
+  {
+   "from": "F4-COR-1",
+   "to": "J:F4-ICU",
+   "distanceMeters": 10.5
+  },
+  {
+   "from": "F4-COR-2",
+   "to": "F4-COR-5",
+   "distanceMeters": 13
+  },
+  {
+   "from": "F4-COR-2",
+   "to": "J:F4-WARD-B",
+   "distanceMeters": 10.5
+  },
+  {
+   "from": "F4-COR-3",
+   "to": "J:F4-STORE",
+   "distanceMeters": 11.5
+  },
+  {
+   "from": "F4-COR-5",
+   "to": "J:F4-SURG",
+   "distanceMeters": 6
+  },
+  {
+   "from": "F4-COR-6",
+   "to": "J:F4-WASTE",
+   "distanceMeters": 1
+  },
+  {
+   "from": "F4-CS-PH",
+   "to": "F4-PHARM",
+   "distanceMeters": 7.2
+  },
+  {
+   "from": "F4-CS-ST",
+   "to": "F4-STORE",
+   "distanceMeters": 5
+  },
+  {
+   "from": "F4-CS-WS",
+   "to": "F4-WASTE",
+   "distanceMeters": 8.3
+  },
+  {
+   "from": "F4-ICU",
+   "to": "J:F4-ICU",
+   "distanceMeters": 10
+  },
+  {
+   "from": "F4-LAB",
+   "to": "J:F4-LAB",
+   "distanceMeters": 6
+  },
+  {
+   "from": "F4-PEDS",
+   "to": "J:F4-PEDS",
+   "distanceMeters": 9
+  },
+  {
+   "from": "F4-PHARM",
+   "to": "J:F4-PHARM",
+   "distanceMeters": 9
+  },
+  {
+   "from": "F4-RESP",
+   "to": "J:F4-RESP",
+   "distanceMeters": 5
+  },
+  {
+   "from": "F4-STORE",
+   "to": "J:F4-STORE",
+   "distanceMeters": 9
+  },
+  {
+   "from": "F4-SURG",
+   "to": "J:F4-SURG",
+   "distanceMeters": 5
+  },
+  {
+   "from": "F4-WARD-A",
+   "to": "J:F4-WARD-A",
+   "distanceMeters": 9
+  },
+  {
+   "from": "F4-WARD-B",
+   "to": "J:F4-WARD-B",
+   "distanceMeters": 9
+  },
+  {
+   "from": "F4-WASTE",
+   "to": "J:F4-WASTE",
+   "distanceMeters": 10
+  },
+  {
+   "from": "F4-WP-1",
+   "to": "J:F4-WP-1",
+   "distanceMeters": 1.2
+  },
+  {
+   "from": "F4-WP-2",
+   "to": "J:F4-WP-2",
+   "distanceMeters": 1.2
+  },
+  {
+   "from": "F4-WP-3",
+   "to": "J:F4-WP-3",
+   "distanceMeters": 1.2
+  },
+  {
+   "from": "F4-WP-4",
+   "to": "J:F4-WP-4",
+   "distanceMeters": 1.2
+  },
+  {
+   "from": "F4-WP-5",
+   "to": "J:F4-WP-5",
+   "distanceMeters": 0.5
+  },
+  {
+   "from": "J:F4-BLOOD",
+   "to": "J:F4-WP-5",
+   "distanceMeters": 2
+  },
+  {
+   "from": "J:F4-CLEAN",
+   "to": "F4-COR-4",
+   "distanceMeters": 1.5
+  },
+  {
+   "from": "J:F4-ICU",
+   "to": "J:F4-PHARM",
+   "distanceMeters": 0.5
+  },
+  {
+   "from": "J:F4-LAB",
+   "to": "F4-COR-6",
+   "distanceMeters": 10.5
+  },
+  {
+   "from": "J:F4-PEDS",
+   "to": "J:F4-WP-3",
+   "distanceMeters": 4
+  },
+  {
+   "from": "J:F4-PHARM",
+   "to": "J:F4-WP-4",
+   "distanceMeters": 6
+  },
+  {
+   "from": "J:F4-RESP",
+   "to": "J:F4-LAB",
+   "distanceMeters": 3.5
+  },
+  {
+   "from": "J:F4-STORE",
+   "to": "J:F4-CLEAN",
+   "distanceMeters": 2.5
+  },
+  {
+   "from": "J:F4-SURG",
+   "to": "J:F4-BLOOD",
+   "distanceMeters": 3.5
+  },
+  {
+   "from": "J:F4-WARD-A",
+   "to": "J:F4-WP-1",
+   "distanceMeters": 4
+  },
+  {
+   "from": "J:F4-WARD-B",
+   "to": "J:F4-WP-2",
+   "distanceMeters": 4
+  },
+  {
+   "from": "J:F4-WASTE",
+   "to": "F4-COR-3",
+   "distanceMeters": 12
+  },
+  {
+   "from": "J:F4-WP-1",
+   "to": "F4-COR-2",
+   "distanceMeters": 6.5
+  },
+  {
+   "from": "J:F4-WP-2",
+   "to": "J:F4-PEDS",
+   "distanceMeters": 17
+  },
+  {
+   "from": "J:F4-WP-3",
+   "to": "F4-COR-3",
+   "distanceMeters": 2.5
+  },
+  {
+   "from": "J:F4-WP-4",
+   "to": "J:F4-WARD-A",
+   "distanceMeters": 16
+  },
+  {
+   "from": "J:F4-WP-5",
+   "to": "J:F4-RESP",
+   "distanceMeters": 12.5
+  }
+ ]
+}

@@ -1,0 +1,893 @@
+{
+ "floor": "F5",
+ "source": "Sinh từ backend (bản đồ đã publish, version 1) bằng tools/sync_map.py — đừng sửa tay.",
+ "units": "m",
+ "coordinates": "x hướng đông, y hướng bắc; gốc (0,0) = góc trái-dưới tầng; 10 px FE = 1 m",
+ "mapVersion": 1,
+ "size": [
+  102,
+  44
+ ],
+ "corridors": [
+  {
+   "code": "F5-HL1",
+   "name": "Hành lang chính",
+   "rect": [
+    2.0,
+    21.0,
+    100.0,
+    25.0
+   ]
+  },
+  {
+   "code": "F5-HL2",
+   "name": "Hành lang",
+   "rect": [
+    46.5,
+    9.0,
+    90.0,
+    11.0
+   ]
+  },
+  {
+   "code": "F5-HL3",
+   "name": "Hành lang",
+   "rect": [
+    44.5,
+    10.0,
+    48.5,
+    23.0
+   ]
+  },
+  {
+   "code": "F5-HL4",
+   "name": "Hành lang",
+   "rect": [
+    77.0,
+    10.0,
+    81.0,
+    23.0
+   ]
+  }
+ ],
+ "locations": [
+  {
+   "code": "F5-SURG-A",
+   "name": "Khoa Ngoại A",
+   "kind": "DEPT",
+   "x": 13.5,
+   "y": 32.0,
+   "rect": [
+    5.0,
+    25.0,
+    22.0,
+    39.0
+   ],
+   "door": {
+    "side": "S",
+    "x": 13.5,
+    "y": 25.0,
+    "width": 2.0
+   }
+  },
+  {
+   "code": "F5-SURG-B",
+   "name": "Khoa Ngoại B",
+   "kind": "DEPT",
+   "x": 35.5,
+   "y": 32.0,
+   "rect": [
+    27.0,
+    25.0,
+    44.0,
+    39.0
+   ],
+   "door": {
+    "side": "S",
+    "x": 35.5,
+    "y": 25.0,
+    "width": 2.0
+   }
+  },
+  {
+   "code": "F5-PHARM",
+   "name": "Phòng thuốc",
+   "kind": "PHARMACY",
+   "x": 58.0,
+   "y": 32.0,
+   "rect": [
+    49.0,
+    25.0,
+    67.0,
+    39.0
+   ],
+   "door": {
+    "side": "S",
+    "x": 58.0,
+    "y": 25.0,
+    "width": 2.0
+   }
+  },
+  {
+   "code": "F5-OBS",
+   "name": "Khoa Sản",
+   "kind": "DEPT",
+   "x": 80.0,
+   "y": 32.0,
+   "rect": [
+    72.0,
+    25.0,
+    88.0,
+    39.0
+   ],
+   "door": {
+    "side": "S",
+    "x": 80.0,
+    "y": 25.0,
+    "width": 2.0
+   }
+  },
+  {
+   "code": "F5-ENT",
+   "name": "Tai Mũi Họng",
+   "kind": "DEPT",
+   "x": 97.0,
+   "y": 32.0,
+   "rect": [
+    92.0,
+    25.0,
+    102.0,
+    39.0
+   ],
+   "door": {
+    "side": "S",
+    "x": 97.0,
+    "y": 25.0,
+    "width": 2.0
+   }
+  },
+  {
+   "code": "F5-ORTHO",
+   "name": "Chấn thương chỉnh hình",
+   "kind": "DEPT",
+   "x": 83.0,
+   "y": 5.0,
+   "rect": [
+    77.0,
+    1.0,
+    89.0,
+    9.0
+   ],
+   "door": {
+    "side": "N",
+    "x": 83.0,
+    "y": 9.0,
+    "width": 2.0
+   }
+  },
+  {
+   "code": "F5-OR",
+   "name": "Phòng mổ",
+   "kind": "DEPT",
+   "x": 13.5,
+   "y": 13.0,
+   "rect": [
+    5.0,
+    5.0,
+    22.0,
+    21.0
+   ],
+   "door": {
+    "side": "N",
+    "x": 13.5,
+    "y": 21.0,
+    "width": 2.0
+   }
+  },
+  {
+   "code": "F5-RECOV",
+   "name": "Phòng hồi tỉnh",
+   "kind": "DEPT",
+   "x": 35.5,
+   "y": 13.0,
+   "rect": [
+    27.0,
+    5.0,
+    44.0,
+    21.0
+   ],
+   "door": {
+    "side": "N",
+    "x": 35.5,
+    "y": 21.0,
+    "width": 2.0
+   }
+  },
+  {
+   "code": "F5-STORE",
+   "name": "Kho vật tư",
+   "kind": "STORAGE",
+   "x": 58.0,
+   "y": 16.0,
+   "rect": [
+    49.0,
+    11.0,
+    67.0,
+    21.0
+   ],
+   "door": {
+    "side": "S",
+    "x": 58.0,
+    "y": 11.0,
+    "width": 2.0
+   }
+  },
+  {
+   "code": "F5-ENDO",
+   "name": "Phòng nội soi",
+   "kind": "DEPT",
+   "x": 52.5,
+   "y": 5.0,
+   "rect": [
+    45.0,
+    1.0,
+    60.0,
+    9.0
+   ],
+   "door": {
+    "side": "N",
+    "x": 52.5,
+    "y": 9.0,
+    "width": 2.0
+   }
+  },
+  {
+   "code": "F5-XRAY",
+   "name": "Chẩn đoán hình ảnh",
+   "kind": "DEPT",
+   "x": 68.5,
+   "y": 5.0,
+   "rect": [
+    62.0,
+    1.0,
+    75.0,
+    9.0
+   ],
+   "door": {
+    "side": "N",
+    "x": 68.5,
+    "y": 9.0,
+    "width": 2.0
+   }
+  },
+  {
+   "code": "F5-WASTE",
+   "name": "Trạm rác",
+   "kind": "WASTE_STATION",
+   "x": 96.5,
+   "y": 11.0,
+   "rect": [
+    91.0,
+    1.0,
+    102.0,
+    21.0
+   ],
+   "door": {
+    "side": "N",
+    "x": 96.5,
+    "y": 21.0,
+    "width": 2.0
+   }
+  },
+  {
+   "code": "F5-CS-PH",
+   "name": "Sạc · Phòng thuốc",
+   "kind": "CHARGER",
+   "x": 64.0,
+   "y": 36.0,
+   "ports": 2,
+   "heading": -2.5536,
+   "in_corridor": false
+  },
+  {
+   "code": "F5-CS-ST",
+   "name": "Sạc · Kho vật tư",
+   "kind": "CHARGER",
+   "x": 64.0,
+   "y": 14.0,
+   "ports": 1,
+   "heading": 2.8198,
+   "in_corridor": false
+  },
+  {
+   "code": "F5-CS-WS",
+   "name": "Sạc · Trạm rác",
+   "kind": "CHARGER",
+   "x": 99.0,
+   "y": 4.0,
+   "ports": 1,
+   "heading": 1.9138,
+   "in_corridor": false
+  },
+  {
+   "code": "F5-CLEAN",
+   "name": "Trạm CLEAN đầu hành lang",
+   "kind": "CLEAN_STATION",
+   "x": 4.0,
+   "y": 21.8,
+   "ports": 1,
+   "heading": 1.5708,
+   "in_corridor": true
+  },
+  {
+   "code": "F5-WP-1",
+   "name": "Rác · Ngoại A",
+   "kind": "WASTE_POINT",
+   "x": 19.0,
+   "y": 24.2
+  },
+  {
+   "code": "F5-WP-2",
+   "name": "Rác · Ngoại B",
+   "kind": "WASTE_POINT",
+   "x": 41.0,
+   "y": 24.2
+  },
+  {
+   "code": "F5-WP-3",
+   "name": "Rác · Sản",
+   "kind": "WASTE_POINT",
+   "x": 85.0,
+   "y": 24.2
+  },
+  {
+   "code": "F5-WP-4",
+   "name": "Rác · ENT",
+   "kind": "WASTE_POINT",
+   "x": 99.0,
+   "y": 24.2
+  },
+  {
+   "code": "F5-WP-5",
+   "name": "Rác · Phòng mổ",
+   "kind": "WASTE_POINT",
+   "x": 19.0,
+   "y": 21.8
+  },
+  {
+   "code": "F5-COR-1",
+   "name": "Hành lang đoạn 1",
+   "kind": "CORRIDOR",
+   "x": 2.0,
+   "y": 23.0
+  },
+  {
+   "code": "F5-COR-2",
+   "name": "Hành lang đoạn 2",
+   "kind": "CORRIDOR",
+   "x": 46.5,
+   "y": 23.0
+  },
+  {
+   "code": "F5-COR-3",
+   "name": "Hành lang đoạn 3",
+   "kind": "CORRIDOR",
+   "x": 79.0,
+   "y": 23.0
+  },
+  {
+   "code": "F5-COR-4",
+   "name": "Hành lang đoạn 4",
+   "kind": "CORRIDOR",
+   "x": 100.0,
+   "y": 23.0
+  },
+  {
+   "code": "F5-COR-5",
+   "name": "Hành lang đoạn 5",
+   "kind": "CORRIDOR",
+   "x": 46.5,
+   "y": 10.0
+  },
+  {
+   "code": "F5-COR-6",
+   "name": "Hành lang đoạn 6",
+   "kind": "CORRIDOR",
+   "x": 79.0,
+   "y": 10.0
+  },
+  {
+   "code": "F5-COR-7",
+   "name": "Hành lang đoạn 7",
+   "kind": "CORRIDOR",
+   "x": 90.0,
+   "y": 10.0
+  }
+ ],
+ "nodes": [
+  {
+   "id": "F5-CLEAN",
+   "x": 4.0,
+   "y": 21.8,
+   "real": true
+  },
+  {
+   "id": "F5-COR-1",
+   "x": 2.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "F5-COR-2",
+   "x": 46.5,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "F5-COR-3",
+   "x": 79.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "F5-COR-4",
+   "x": 100.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "F5-COR-5",
+   "x": 46.5,
+   "y": 10.0,
+   "real": false
+  },
+  {
+   "id": "F5-COR-6",
+   "x": 79.0,
+   "y": 10.0,
+   "real": false
+  },
+  {
+   "id": "F5-COR-7",
+   "x": 90.0,
+   "y": 10.0,
+   "real": false
+  },
+  {
+   "id": "F5-CS-PH",
+   "x": 64.0,
+   "y": 36.0,
+   "real": true
+  },
+  {
+   "id": "F5-CS-ST",
+   "x": 64.0,
+   "y": 14.0,
+   "real": true
+  },
+  {
+   "id": "F5-CS-WS",
+   "x": 99.0,
+   "y": 4.0,
+   "real": true
+  },
+  {
+   "id": "F5-ENDO",
+   "x": 52.5,
+   "y": 5.0,
+   "real": true
+  },
+  {
+   "id": "F5-ENT",
+   "x": 97.0,
+   "y": 32.0,
+   "real": true
+  },
+  {
+   "id": "F5-OBS",
+   "x": 80.0,
+   "y": 32.0,
+   "real": true
+  },
+  {
+   "id": "F5-OR",
+   "x": 13.5,
+   "y": 13.0,
+   "real": true
+  },
+  {
+   "id": "F5-ORTHO",
+   "x": 83.0,
+   "y": 5.0,
+   "real": true
+  },
+  {
+   "id": "F5-PHARM",
+   "x": 58.0,
+   "y": 32.0,
+   "real": true
+  },
+  {
+   "id": "F5-RECOV",
+   "x": 35.5,
+   "y": 13.0,
+   "real": true
+  },
+  {
+   "id": "F5-STORE",
+   "x": 58.0,
+   "y": 16.0,
+   "real": true
+  },
+  {
+   "id": "F5-SURG-A",
+   "x": 13.5,
+   "y": 32.0,
+   "real": true
+  },
+  {
+   "id": "F5-SURG-B",
+   "x": 35.5,
+   "y": 32.0,
+   "real": true
+  },
+  {
+   "id": "F5-WASTE",
+   "x": 96.5,
+   "y": 11.0,
+   "real": true
+  },
+  {
+   "id": "F5-WP-1",
+   "x": 19.0,
+   "y": 24.2,
+   "real": true
+  },
+  {
+   "id": "F5-WP-2",
+   "x": 41.0,
+   "y": 24.2,
+   "real": true
+  },
+  {
+   "id": "F5-WP-3",
+   "x": 85.0,
+   "y": 24.2,
+   "real": true
+  },
+  {
+   "id": "F5-WP-4",
+   "x": 99.0,
+   "y": 24.2,
+   "real": true
+  },
+  {
+   "id": "F5-WP-5",
+   "x": 19.0,
+   "y": 21.8,
+   "real": true
+  },
+  {
+   "id": "F5-XRAY",
+   "x": 68.5,
+   "y": 5.0,
+   "real": true
+  },
+  {
+   "id": "J:F5-CLEAN",
+   "x": 4.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-ENDO",
+   "x": 52.5,
+   "y": 10.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-ENT",
+   "x": 97.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-OBS",
+   "x": 80.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-ORTHO",
+   "x": 83.0,
+   "y": 10.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-PHARM",
+   "x": 58.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-STORE",
+   "x": 58.0,
+   "y": 10.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-SURG-A",
+   "x": 13.5,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-SURG-B",
+   "x": 35.5,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-WASTE",
+   "x": 96.5,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-WP-1",
+   "x": 19.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-WP-2",
+   "x": 41.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-WP-3",
+   "x": 85.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-WP-4",
+   "x": 99.0,
+   "y": 23.0,
+   "real": false
+  },
+  {
+   "id": "J:F5-XRAY",
+   "x": 68.5,
+   "y": 10.0,
+   "real": false
+  }
+ ],
+ "edges": [
+  [
+   "F5-CLEAN",
+   "J:F5-CLEAN"
+  ],
+  [
+   "F5-COR-1",
+   "J:F5-CLEAN"
+  ],
+  [
+   "F5-COR-2",
+   "F5-COR-5"
+  ],
+  [
+   "F5-COR-2",
+   "J:F5-PHARM"
+  ],
+  [
+   "F5-COR-3",
+   "J:F5-OBS"
+  ],
+  [
+   "F5-COR-5",
+   "J:F5-ENDO"
+  ],
+  [
+   "F5-COR-6",
+   "F5-COR-3"
+  ],
+  [
+   "F5-COR-6",
+   "J:F5-ORTHO"
+  ],
+  [
+   "F5-CS-PH",
+   "F5-PHARM"
+  ],
+  [
+   "F5-CS-ST",
+   "F5-STORE"
+  ],
+  [
+   "F5-CS-WS",
+   "F5-WASTE"
+  ],
+  [
+   "F5-ENDO",
+   "J:F5-ENDO"
+  ],
+  [
+   "F5-ENT",
+   "J:F5-ENT"
+  ],
+  [
+   "F5-OBS",
+   "J:F5-OBS"
+  ],
+  [
+   "F5-OR",
+   "J:F5-SURG-A"
+  ],
+  [
+   "F5-ORTHO",
+   "J:F5-ORTHO"
+  ],
+  [
+   "F5-PHARM",
+   "J:F5-PHARM"
+  ],
+  [
+   "F5-RECOV",
+   "J:F5-SURG-B"
+  ],
+  [
+   "F5-STORE",
+   "J:F5-STORE"
+  ],
+  [
+   "F5-SURG-A",
+   "J:F5-SURG-A"
+  ],
+  [
+   "F5-SURG-B",
+   "J:F5-SURG-B"
+  ],
+  [
+   "F5-WASTE",
+   "J:F5-WASTE"
+  ],
+  [
+   "F5-WP-1",
+   "J:F5-WP-1"
+  ],
+  [
+   "F5-WP-2",
+   "J:F5-WP-2"
+  ],
+  [
+   "F5-WP-3",
+   "J:F5-WP-3"
+  ],
+  [
+   "F5-WP-4",
+   "J:F5-WP-4"
+  ],
+  [
+   "F5-WP-5",
+   "J:F5-WP-1"
+  ],
+  [
+   "F5-XRAY",
+   "J:F5-XRAY"
+  ],
+  [
+   "J:F5-CLEAN",
+   "J:F5-SURG-A"
+  ],
+  [
+   "J:F5-ENDO",
+   "J:F5-STORE"
+  ],
+  [
+   "J:F5-ENT",
+   "J:F5-WP-4"
+  ],
+  [
+   "J:F5-OBS",
+   "J:F5-WP-3"
+  ],
+  [
+   "J:F5-ORTHO",
+   "F5-COR-7"
+  ],
+  [
+   "J:F5-PHARM",
+   "F5-COR-3"
+  ],
+  [
+   "J:F5-STORE",
+   "J:F5-XRAY"
+  ],
+  [
+   "J:F5-SURG-A",
+   "J:F5-WP-1"
+  ],
+  [
+   "J:F5-SURG-B",
+   "J:F5-WP-2"
+  ],
+  [
+   "J:F5-WASTE",
+   "J:F5-ENT"
+  ],
+  [
+   "J:F5-WP-1",
+   "J:F5-SURG-B"
+  ],
+  [
+   "J:F5-WP-2",
+   "F5-COR-2"
+  ],
+  [
+   "J:F5-WP-3",
+   "J:F5-WASTE"
+  ],
+  [
+   "J:F5-WP-4",
+   "F5-COR-4"
+  ],
+  [
+   "J:F5-XRAY",
+   "F5-COR-6"
+  ]
+ ],
+ "robot_types": {
+  "MED_CART": {
+   "name": "Xe thuốc",
+   "slots": 4,
+   "slot_kg": 5.0,
+   "speed": 1.0,
+   "payload": 20.0
+  },
+  "SUPPLY_CART": {
+   "name": "Xe vật tư",
+   "slots": 3,
+   "slot_kg": 10.0,
+   "speed": 0.7,
+   "payload": 30.0
+  },
+  "WASTE_CART": {
+   "name": "Xe gom rác",
+   "slots": 0,
+   "slot_kg": 0.0,
+   "speed": 0.7,
+   "payload": 40.0
+  },
+  "CLEAN_BOT": {
+   "name": "Robot lau hành lang",
+   "slots": 0,
+   "slot_kg": 0.0,
+   "speed": 0.5,
+   "payload": 12.0
+  }
+ },
+ "robots": [
+  {
+   "id": "MED-07",
+   "type": "MED_CART",
+   "home": "F5-CS-PH"
+  },
+  {
+   "id": "SUP-04",
+   "type": "SUPPLY_CART",
+   "home": "F5-CS-ST"
+  },
+  {
+   "id": "WASTE-04",
+   "type": "WASTE_CART",
+   "home": "F5-CS-WS"
+  },
+  {
+   "id": "CLEAN-04",
+   "type": "CLEAN_BOT",
+   "home": "F5-CLEAN"
+  }
+ ]
+}
