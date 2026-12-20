@@ -6,13 +6,13 @@
    "code": "F4-BLOOD",
    "nodeType": "STOP",
    "x": 56.0,
-   "y": 16.0
+   "y": 11.8
   },
   {
    "code": "F4-CARD",
    "nodeType": "STOP",
    "x": 36.0,
-   "y": 13.0
+   "y": 20.2
   },
   {
    "code": "F4-CLEAN",
@@ -78,54 +78,54 @@
    "code": "F4-ICU",
    "nodeType": "STOP",
    "x": 13.5,
-   "y": 13.0
+   "y": 20.2
   },
   {
    "code": "F4-LAB",
    "nodeType": "STOP",
    "x": 74.0,
-   "y": 16.0
+   "y": 11.8
   },
   {
    "code": "F4-PEDS",
    "nodeType": "STOP",
    "x": 78.0,
-   "y": 32.0
+   "y": 25.8
   },
   {
    "code": "F4-PHARM",
    "nodeType": "STOP",
    "x": 14.0,
-   "y": 32.0
+   "y": 25.8
   },
   {
    "code": "F4-RESP",
    "nodeType": "STOP",
    "x": 70.5,
-   "y": 5.0
+   "y": 8.2
   },
   {
    "code": "F4-SURG",
    "nodeType": "STOP",
    "x": 52.5,
-   "y": 5.0
+   "y": 8.2
   },
   {
    "code": "F4-WARD-A",
    "nodeType": "STOP",
    "x": 36.0,
-   "y": 32.0
+   "y": 25.8
   },
   {
    "code": "F4-WARD-B",
    "nodeType": "STOP",
    "x": 57.0,
-   "y": 32.0
+   "y": 25.8
   },
   {
    "code": "F4-WASTE",
    "nodeType": "STOP",
-   "x": 94.5,
+   "x": 87.8,
    "y": 11.0
   },
   {
@@ -265,12 +265,12 @@
   {
    "from": "F4-BLOOD",
    "to": "J:F4-BLOOD",
-   "distanceMeters": 6
+   "distanceMeters": 1.8
   },
   {
    "from": "F4-CARD",
    "to": "J:F4-WARD-A",
-   "distanceMeters": 10
+   "distanceMeters": 2.8
   },
   {
    "from": "F4-CLEAN",
@@ -310,57 +310,57 @@
   {
    "from": "F4-CS-PH",
    "to": "F4-PHARM",
-   "distanceMeters": 7.2
+   "distanceMeters": 11.8
   },
   {
    "from": "F4-CS-WS",
    "to": "F4-WASTE",
-   "distanceMeters": 8.3
+   "distanceMeters": 13.2
   },
   {
    "from": "F4-ICU",
    "to": "J:F4-ICU",
-   "distanceMeters": 10
+   "distanceMeters": 2.8
   },
   {
    "from": "F4-LAB",
    "to": "J:F4-LAB",
-   "distanceMeters": 6
+   "distanceMeters": 1.8
   },
   {
    "from": "F4-PEDS",
    "to": "J:F4-PEDS",
-   "distanceMeters": 9
+   "distanceMeters": 2.8
   },
   {
    "from": "F4-PHARM",
    "to": "J:F4-PHARM",
-   "distanceMeters": 9
+   "distanceMeters": 2.8
   },
   {
    "from": "F4-RESP",
    "to": "J:F4-RESP",
-   "distanceMeters": 5
+   "distanceMeters": 1.8
   },
   {
    "from": "F4-SURG",
    "to": "J:F4-SURG",
-   "distanceMeters": 5
+   "distanceMeters": 1.8
   },
   {
    "from": "F4-WARD-A",
    "to": "J:F4-WARD-A",
-   "distanceMeters": 9
+   "distanceMeters": 2.8
   },
   {
    "from": "F4-WARD-B",
    "to": "J:F4-WARD-B",
-   "distanceMeters": 9
+   "distanceMeters": 2.8
   },
   {
    "from": "F4-WASTE",
    "to": "J:F4-WASTE",
-   "distanceMeters": 10
+   "distanceMeters": 3.3
   },
   {
    "from": "F4-WP-1",

@@ -72,67 +72,67 @@
    "code": "F5-ENDO",
    "nodeType": "STOP",
    "x": 52.5,
-   "y": 5.0
+   "y": 8.2
   },
   {
    "code": "F5-ENT",
    "nodeType": "STOP",
    "x": 97.0,
-   "y": 32.0
+   "y": 25.8
   },
   {
    "code": "F5-OBS",
    "nodeType": "STOP",
    "x": 80.0,
-   "y": 32.0
+   "y": 25.8
   },
   {
    "code": "F5-OR",
    "nodeType": "STOP",
    "x": 13.5,
-   "y": 13.0
+   "y": 20.2
   },
   {
    "code": "F5-ORTHO",
    "nodeType": "STOP",
    "x": 83.0,
-   "y": 5.0
+   "y": 8.2
   },
   {
    "code": "F5-PHARM",
    "nodeType": "STOP",
    "x": 58.0,
-   "y": 32.0
+   "y": 25.8
   },
   {
    "code": "F5-RECOV",
    "nodeType": "STOP",
    "x": 35.5,
-   "y": 13.0
+   "y": 20.2
   },
   {
    "code": "F5-STORE",
    "nodeType": "STOP",
    "x": 58.0,
-   "y": 16.0
+   "y": 11.8
   },
   {
    "code": "F5-SURG-A",
    "nodeType": "STOP",
    "x": 13.5,
-   "y": 32.0
+   "y": 25.8
   },
   {
    "code": "F5-SURG-B",
    "nodeType": "STOP",
    "x": 35.5,
-   "y": 32.0
+   "y": 25.8
   },
   {
    "code": "F5-WASTE",
    "nodeType": "STOP",
    "x": 96.5,
-   "y": 11.0
+   "y": 20.2
   },
   {
    "code": "F5-WP-1",
@@ -168,7 +168,7 @@
    "code": "F5-XRAY",
    "nodeType": "STOP",
    "x": 68.5,
-   "y": 5.0
+   "y": 8.2
   },
   {
    "code": "J:F5-CLEAN",
@@ -305,72 +305,72 @@
   {
    "from": "F5-CS-PH",
    "to": "F5-PHARM",
-   "distanceMeters": 7.2
+   "distanceMeters": 11.8
   },
   {
    "from": "F5-CS-ST",
    "to": "F5-STORE",
-   "distanceMeters": 6.3
+   "distanceMeters": 6.4
   },
   {
    "from": "F5-CS-WS",
    "to": "F5-WASTE",
-   "distanceMeters": 7.4
+   "distanceMeters": 16.4
   },
   {
    "from": "F5-ENDO",
    "to": "J:F5-ENDO",
-   "distanceMeters": 5
+   "distanceMeters": 1.8
   },
   {
    "from": "F5-ENT",
    "to": "J:F5-ENT",
-   "distanceMeters": 9
+   "distanceMeters": 2.8
   },
   {
    "from": "F5-OBS",
    "to": "J:F5-OBS",
-   "distanceMeters": 9
+   "distanceMeters": 2.8
   },
   {
    "from": "F5-OR",
    "to": "J:F5-SURG-A",
-   "distanceMeters": 10
+   "distanceMeters": 2.8
   },
   {
    "from": "F5-ORTHO",
    "to": "J:F5-ORTHO",
-   "distanceMeters": 5
+   "distanceMeters": 1.8
   },
   {
    "from": "F5-PHARM",
    "to": "J:F5-PHARM",
-   "distanceMeters": 9
+   "distanceMeters": 2.8
   },
   {
    "from": "F5-RECOV",
    "to": "J:F5-SURG-B",
-   "distanceMeters": 10
+   "distanceMeters": 2.8
   },
   {
    "from": "F5-STORE",
    "to": "J:F5-STORE",
-   "distanceMeters": 6
+   "distanceMeters": 1.8
   },
   {
    "from": "F5-SURG-A",
    "to": "J:F5-SURG-A",
-   "distanceMeters": 9
+   "distanceMeters": 2.8
   },
   {
    "from": "F5-SURG-B",
    "to": "J:F5-SURG-B",
-   "distanceMeters": 9
+   "distanceMeters": 2.8
   },
   {
    "from": "F5-WASTE",
    "to": "J:F5-WASTE",
-   "distanceMeters": 12
+   "distanceMeters": 2.8
   },
   {
    "from": "F5-WP-1",
@@ -400,7 +400,7 @@
   {
    "from": "F5-XRAY",
    "to": "J:F5-XRAY",
-   "distanceMeters": 5
+   "distanceMeters": 1.8
   },
   {
    "from": "J:F5-CLEAN",
