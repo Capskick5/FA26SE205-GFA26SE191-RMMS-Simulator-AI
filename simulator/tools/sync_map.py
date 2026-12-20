@@ -12,7 +12,7 @@ Làm 3 việc cho mỗi tầng:
   3. chạy build_world.py → worlds/rmms_<TẦNG>.wbt
 
 Backend không lưu cửa phòng và hình hành lang, nên script tự suy ra:
-  - cửa phòng: chỗ đoạn nối "giữa phòng → điểm J:" cắt tường phòng
+  - cửa phòng: chỗ đoạn nối "điểm dừng trong phòng → điểm J:" cắt tường phòng
   - hành lang: các đoạn nối giữa hai điểm WAYPOINT, nới ra hai bên tới sát tường phòng (tối đa 2 m mỗi bên)
 KHÔNG sửa tay map/*.json hay worlds/*.wbt: đổi bản đồ trên backend rồi chạy lại lệnh này.
 """

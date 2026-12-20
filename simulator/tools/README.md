@@ -22,7 +22,7 @@ Trong Webots bấm **File → Reload World**.
 ### Script tự suy ra 2 thứ backend không lưu
 | Thứ | Cách suy |
 |---|---|
-| Cửa phòng | Chỗ đoạn nối "giữa phòng → điểm `J:` ngoài hành lang" cắt tường phòng (cửa rộng 2 m) |
+| Cửa phòng | Chỗ đoạn nối "điểm dừng trong phòng (ngay sau cửa) → điểm `J:` ngoài hành lang" cắt tường phòng (cửa rộng 2 m) |
 | Hành lang (tô sàn) | Các đoạn nối giữa hai điểm WAYPOINT, nới ra hai bên tới sát tường phòng, tối đa 2 m mỗi bên |
 
 Tường chỉ dựng quanh phòng (chừa cửa) và quanh tầng; hành lang là khoảng trống giữa các phòng.

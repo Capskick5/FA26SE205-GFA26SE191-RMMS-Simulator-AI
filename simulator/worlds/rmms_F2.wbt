@@ -35,12 +35,12 @@ Pose { translation 57 32 0.006 children [ Shape { appearance PBRAppearance { bas
 Pose { translation 57 37 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-WARD-B.png" ] } } geometry Plane { size 14 3.5 } } ] }
 Pose { translation 78 32 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 16 14 0.008 } } ] }
 Pose { translation 78 37 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-PEDS.png" ] } } geometry Plane { size 14 3.5 } } ] }
+Pose { translation 96 32 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.82 0.95 0.84 roughness 1 metalness 0 } geometry Box { size 12 14 0.008 } } ] }
+Pose { translation 96 37 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-STORE.png" ] } } geometry Plane { size 10 2.5 } } ] }
 Pose { translation 13.5 13 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 17 16 0.008 } } ] }
 Pose { translation 13.5 7 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-ICU.png" ] } } geometry Plane { size 15 3.75 } } ] }
 Pose { translation 36 13 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 16 16 0.008 } } ] }
 Pose { translation 36 7 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-CARD.png" ] } } geometry Plane { size 14 3.5 } } ] }
-Pose { translation 96 32 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.82 0.95 0.84 roughness 1 metalness 0 } geometry Box { size 12 14 0.008 } } ] }
-Pose { translation 96 37 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-STORE.png" ] } } geometry Plane { size 10 2.5 } } ] }
 Pose { translation 56 16 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.92 0.86 1 roughness 1 metalness 0 } geometry Box { size 14 10 0.008 } } ] }
 Pose { translation 56 19 0.025 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 baseColorMap ImageTexture { url [ "textures/sign_F2-BLOOD.png" ] } } geometry Plane { size 12 3 } } ] }
 Pose { translation 74 16 0.006 children [ Shape { appearance PBRAppearance { baseColor 0.95 0.95 0.93 roughness 1 metalness 0 } geometry Box { size 16 10 0.008 } } ] }
@@ -485,25 +485,25 @@ Solid {
   boundingObject Box { size 0.15 44 1.2 }
   locked TRUE
 }
-Pose { translation 7.5008 35.2512 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
+Pose { translation 7.2242 35.5437 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
 Solid {
-  translation 6.7935 35.7226 0.25
-  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.15 0.9 0.5 } } ]
+  translation 6.7933 36.2764 0.25
+  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.9 0.15 0.5 } } ]
   name "charger_F2_CS_PH_1"
-  boundingObject Box { size 0.15 0.9 0.5 }
+  boundingObject Box { size 0.9 0.15 0.5 }
   locked TRUE
 }
-Pose { translation 8.4992 36.7488 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
+Pose { translation 8.7758 36.4563 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
 Solid {
-  translation 7.792 37.2203 0.25
-  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.15 0.9 0.5 } } ]
+  translation 8.3448 37.189 0.25
+  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.9 0.15 0.5 } } ]
   name "charger_F2_CS_PH_2"
-  boundingObject Box { size 0.15 0.9 0.5 }
+  boundingObject Box { size 0.9 0.15 0.5 }
   locked TRUE
 }
 Pose { translation 99 36 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
 Solid {
-  translation 99.51 36.68 0.25
+  translation 99.2398 36.8155 0.25
   children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.9 0.15 0.5 } } ]
   name "charger_F2_CS_ST_1"
   boundingObject Box { size 0.9 0.15 0.5 }
@@ -511,10 +511,10 @@ Solid {
 }
 Pose { translation 99 4 0.022 children [ Shape { appearance PBRAppearance { baseColor 1 0.85 0.1 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
 Solid {
-  translation 99.4596 3.285 0.25
-  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.9 0.15 0.5 } } ]
+  translation 99.7208 3.5495 0.25
+  children [ Shape { appearance PBRAppearance { baseColor 0.2 0.2 0.22 roughness 0.7 metalness 0.4 } geometry Box { size 0.15 0.9 0.5 } } ]
   name "charger_F2_CS_WS_1"
-  boundingObject Box { size 0.9 0.15 0.5 }
+  boundingObject Box { size 0.15 0.9 0.5 }
   locked TRUE
 }
 Pose { translation 98.5 21.8 0.022 children [ Shape { appearance PBRAppearance { baseColor 0.3 0.85 0.9 roughness 1 metalness 0 } geometry Box { size 0.8 0.8 0.008 } } ] }
@@ -531,8 +531,8 @@ Pose { translation 82 24.2 0.03 rotation 1 0 0 0 children [ Shape { appearance P
 Pose { translation 20 21.8 0.03 rotation 1 0 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.75 0.55 0.2 roughness 1 metalness 0 } geometry Cylinder { height 0.01 radius 0.35 } } ] }
 Pose { translation 58 9.5 0.03 rotation 1 0 0 0 children [ Shape { appearance PBRAppearance { baseColor 0.75 0.55 0.2 roughness 1 metalness 0 } geometry Cylinder { height 0.01 radius 0.35 } } ] }
 DEF MED_01 Robot {
-  translation 7.5008 35.2512 0.082
-  rotation 0 0 1 -0.588
+  translation 7.2242 35.5437 0.082
+  rotation 0 0 1 -1.0391
   children [
     Pose { translation 0 0 0.08 children [ Shape { appearance PBRAppearance { baseColor 0.15 0.45 0.9 roughness 0.5 metalness 0 } geometry Box { size 0.5 0.36 0.14 } } ] }
     Pose { translation 0.245 0 0.11 children [ Shape { appearance PBRAppearance { baseColor 1 1 0.8 roughness 0.7 metalness 0 emissiveColor 0.9 0.9 0.6 } geometry Box { size 0.02 0.2 0.03 } } ] }
@@ -618,8 +618,8 @@ DEF MED_01 Robot {
   physics Physics { density -1 mass 15 centerOfMass [ 0 0 0.02 ] }
 }
 DEF MED_02 Robot {
-  translation 8.4992 36.7488 0.082
-  rotation 0 0 1 -0.588
+  translation 8.7758 36.4563 0.082
+  rotation 0 0 1 -1.0391
   children [
     Pose { translation 0 0 0.08 children [ Shape { appearance PBRAppearance { baseColor 0.15 0.45 0.9 roughness 0.5 metalness 0 } geometry Box { size 0.5 0.36 0.14 } } ] }
     Pose { translation 0.245 0 0.11 children [ Shape { appearance PBRAppearance { baseColor 1 1 0.8 roughness 0.7 metalness 0 emissiveColor 0.9 0.9 0.6 } geometry Box { size 0.02 0.2 0.03 } } ] }
@@ -706,7 +706,7 @@ DEF MED_02 Robot {
 }
 DEF SUP_01 Robot {
   translation 99 36 0.082
-  rotation 0 0 1 -2.2143
+  rotation 0 0 1 -1.8568
   children [
     Pose { translation 0 0 0.08 children [ Shape { appearance PBRAppearance { baseColor 0.15 0.65 0.35 roughness 0.5 metalness 0 } geometry Box { size 0.5 0.36 0.14 } } ] }
     Pose { translation 0.245 0 0.11 children [ Shape { appearance PBRAppearance { baseColor 1 1 0.8 roughness 0.7 metalness 0 emissiveColor 0.9 0.9 0.6 } geometry Box { size 0.02 0.2 0.03 } } ] }
@@ -792,7 +792,7 @@ DEF SUP_01 Robot {
 }
 DEF WASTE_01 Robot {
   translation 99 4 0.082
-  rotation 0 0 1 2.1421
+  rotation 0 0 1 2.583
   children [
     Pose { translation 0 0 0.08 children [ Shape { appearance PBRAppearance { baseColor 0.55 0.42 0.28 roughness 0.5 metalness 0 } geometry Box { size 0.5 0.36 0.14 } } ] }
     Pose { translation 0.245 0 0.11 children [ Shape { appearance PBRAppearance { baseColor 1 1 0.8 roughness 0.7 metalness 0 emissiveColor 0.9 0.9 0.6 } geometry Box { size 0.02 0.2 0.03 } } ] }

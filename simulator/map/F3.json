@@ -1,9 +1,9 @@
 {
  "floor": "F3",
- "source": "Sinh từ backend (bản đồ đã publish, version 3) bằng tools/sync_map.py — đừng sửa tay.",
+ "source": "Sinh từ backend (bản đồ đã publish, version 1) bằng tools/sync_map.py — đừng sửa tay.",
  "units": "m",
  "coordinates": "x hướng đông, y hướng bắc; gốc (0,0) = góc trái-dưới tầng; 10 px FE = 1 m",
- "mapVersion": 3,
+ "mapVersion": 1,
  "size": [
   102,
   44
@@ -56,7 +56,7 @@
    "name": "Khoa Ngoại A",
    "kind": "DEPT",
    "x": 13.5,
-   "y": 32.0,
+   "y": 25.8,
    "rect": [
     5.0,
     25.0,
@@ -75,7 +75,7 @@
    "name": "Khoa Ngoại B",
    "kind": "DEPT",
    "x": 35.5,
-   "y": 32.0,
+   "y": 25.8,
    "rect": [
     27.0,
     25.0,
@@ -94,7 +94,7 @@
    "name": "Phòng thuốc",
    "kind": "PHARMACY",
    "x": 58.0,
-   "y": 32.0,
+   "y": 25.8,
    "rect": [
     49.0,
     25.0,
@@ -113,7 +113,7 @@
    "name": "Khoa Sản",
    "kind": "DEPT",
    "x": 80.0,
-   "y": 32.0,
+   "y": 25.8,
    "rect": [
     72.0,
     25.0,
@@ -132,7 +132,7 @@
    "name": "Tai Mũi Họng",
    "kind": "DEPT",
    "x": 97.0,
-   "y": 32.0,
+   "y": 25.8,
    "rect": [
     92.0,
     25.0,
@@ -151,7 +151,7 @@
    "name": "Chấn thương chỉnh hình",
    "kind": "DEPT",
    "x": 83.0,
-   "y": 5.0,
+   "y": 8.2,
    "rect": [
     77.0,
     1.0,
@@ -170,7 +170,7 @@
    "name": "Phòng mổ",
    "kind": "DEPT",
    "x": 13.5,
-   "y": 13.0,
+   "y": 20.2,
    "rect": [
     5.0,
     5.0,
@@ -189,7 +189,7 @@
    "name": "Phòng hồi tỉnh",
    "kind": "DEPT",
    "x": 35.5,
-   "y": 13.0,
+   "y": 20.2,
    "rect": [
     27.0,
     5.0,
@@ -208,7 +208,7 @@
    "name": "Kho vật tư",
    "kind": "STORAGE",
    "x": 58.0,
-   "y": 16.0,
+   "y": 11.8,
    "rect": [
     49.0,
     11.0,
@@ -227,7 +227,7 @@
    "name": "Phòng nội soi",
    "kind": "DEPT",
    "x": 52.5,
-   "y": 5.0,
+   "y": 8.2,
    "rect": [
     45.0,
     1.0,
@@ -246,7 +246,7 @@
    "name": "Chẩn đoán hình ảnh",
    "kind": "DEPT",
    "x": 68.5,
-   "y": 5.0,
+   "y": 8.2,
    "rect": [
     62.0,
     1.0,
@@ -265,7 +265,7 @@
    "name": "Trạm rác",
    "kind": "WASTE_STATION",
    "x": 96.5,
-   "y": 11.0,
+   "y": 20.2,
    "rect": [
     91.0,
     1.0,
@@ -286,7 +286,7 @@
    "x": 64.0,
    "y": 36.0,
    "ports": 2,
-   "heading": -2.5536,
+   "heading": -2.1025,
    "in_corridor": false
   },
   {
@@ -296,7 +296,7 @@
    "x": 64.0,
    "y": 14.0,
    "ports": 1,
-   "heading": 2.8198,
+   "heading": -2.7901,
    "in_corridor": false
   },
   {
@@ -306,7 +306,7 @@
    "x": 99.0,
    "y": 4.0,
    "ports": 1,
-   "heading": 1.9138,
+   "heading": 1.7239,
    "in_corridor": false
   },
   {
@@ -342,7 +342,7 @@
   },
   {
    "code": "F3-WP-4",
-   "name": "Rác · CTCH",
+   "name": "Rác · ENT",
    "kind": "WASTE_POINT",
    "x": 99.0,
    "y": 24.2
@@ -474,67 +474,67 @@
   {
    "id": "F3-ENDO",
    "x": 52.5,
-   "y": 5.0,
+   "y": 8.2,
    "real": true
   },
   {
    "id": "F3-ENT",
    "x": 97.0,
-   "y": 32.0,
+   "y": 25.8,
    "real": true
   },
   {
    "id": "F3-OBS",
    "x": 80.0,
-   "y": 32.0,
+   "y": 25.8,
    "real": true
   },
   {
    "id": "F3-OR",
    "x": 13.5,
-   "y": 13.0,
+   "y": 20.2,
    "real": true
   },
   {
    "id": "F3-ORTHO",
    "x": 83.0,
-   "y": 5.0,
+   "y": 8.2,
    "real": true
   },
   {
    "id": "F3-PHARM",
    "x": 58.0,
-   "y": 32.0,
+   "y": 25.8,
    "real": true
   },
   {
    "id": "F3-RECOV",
    "x": 35.5,
-   "y": 13.0,
+   "y": 20.2,
    "real": true
   },
   {
    "id": "F3-STORE",
    "x": 58.0,
-   "y": 16.0,
+   "y": 11.8,
    "real": true
   },
   {
    "id": "F3-SURG-A",
    "x": 13.5,
-   "y": 32.0,
+   "y": 25.8,
    "real": true
   },
   {
    "id": "F3-SURG-B",
    "x": 35.5,
-   "y": 32.0,
+   "y": 25.8,
    "real": true
   },
   {
    "id": "F3-WASTE",
    "x": 96.5,
-   "y": 11.0,
+   "y": 20.2,
    "real": true
   },
   {
@@ -570,7 +570,7 @@
   {
    "id": "F3-XRAY",
    "x": 68.5,
-   "y": 5.0,
+   "y": 8.2,
    "real": true
   },
   {

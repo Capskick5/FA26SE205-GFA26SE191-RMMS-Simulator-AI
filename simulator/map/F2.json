@@ -1,9 +1,9 @@
 {
  "floor": "F2",
- "source": "Sinh từ backend (bản đồ đã publish, version 3) bằng tools/sync_map.py — đừng sửa tay.",
+ "source": "Sinh từ backend (bản đồ đã publish, version 1) bằng tools/sync_map.py — đừng sửa tay.",
  "units": "m",
  "coordinates": "x hướng đông, y hướng bắc; gốc (0,0) = góc trái-dưới tầng; 10 px FE = 1 m",
- "mapVersion": 3,
+ "mapVersion": 1,
  "size": [
   102,
   44
@@ -56,7 +56,7 @@
    "name": "Phòng thuốc",
    "kind": "PHARMACY",
    "x": 14.0,
-   "y": 32.0,
+   "y": 25.8,
    "rect": [
     5.0,
     25.0,
@@ -75,7 +75,7 @@
    "name": "Khoa Nội A",
    "kind": "DEPT",
    "x": 36.0,
-   "y": 32.0,
+   "y": 25.8,
    "rect": [
     28.0,
     25.0,
@@ -94,7 +94,7 @@
    "name": "Khoa Nội B",
    "kind": "DEPT",
    "x": 57.0,
-   "y": 32.0,
+   "y": 25.8,
    "rect": [
     49.0,
     25.0,
@@ -113,7 +113,7 @@
    "name": "Khoa Nhi",
    "kind": "DEPT",
    "x": 78.0,
-   "y": 32.0,
+   "y": 25.8,
    "rect": [
     70.0,
     25.0,
@@ -128,11 +128,30 @@
    }
   },
   {
+   "code": "F2-STORE",
+   "name": "Kho vật tư",
+   "kind": "STORAGE",
+   "x": 96.0,
+   "y": 25.8,
+   "rect": [
+    90.0,
+    25.0,
+    102.0,
+    39.0
+   ],
+   "door": {
+    "side": "S",
+    "x": 96.0,
+    "y": 25.0,
+    "width": 2.0
+   }
+  },
+  {
    "code": "F2-ICU",
    "name": "Hồi sức tích cực",
    "kind": "DEPT",
    "x": 13.5,
-   "y": 13.0,
+   "y": 20.2,
    "rect": [
     5.0,
     5.0,
@@ -151,7 +170,7 @@
    "name": "Khoa Tim mạch",
    "kind": "DEPT",
    "x": 36.0,
-   "y": 13.0,
+   "y": 20.2,
    "rect": [
     28.0,
     5.0,
@@ -166,30 +185,11 @@
    }
   },
   {
-   "code": "F2-STORE",
-   "name": "Kho vật tư",
-   "kind": "STORAGE",
-   "x": 96.0,
-   "y": 32.0,
-   "rect": [
-    90.0,
-    25.0,
-    102.0,
-    39.0
-   ],
-   "door": {
-    "side": "S",
-    "x": 96.0,
-    "y": 25.0,
-    "width": 2.0
-   }
-  },
-  {
    "code": "F2-BLOOD",
    "name": "Phòng lấy máu",
    "kind": "SPECIMEN",
    "x": 56.0,
-   "y": 16.0,
+   "y": 11.8,
    "rect": [
     49.0,
     11.0,
@@ -208,7 +208,7 @@
    "name": "Phòng xét nghiệm",
    "kind": "DEPT",
    "x": 74.0,
-   "y": 16.0,
+   "y": 11.8,
    "rect": [
     66.0,
     11.0,
@@ -227,7 +227,7 @@
    "name": "Khoa Ngoại tổng hợp",
    "kind": "DEPT",
    "x": 52.5,
-   "y": 5.0,
+   "y": 8.2,
    "rect": [
     45.0,
     1.0,
@@ -246,7 +246,7 @@
    "name": "Khoa Hô hấp",
    "kind": "DEPT",
    "x": 70.5,
-   "y": 5.0,
+   "y": 8.2,
    "rect": [
     63.0,
     1.0,
@@ -264,7 +264,7 @@
    "code": "F2-WASTE",
    "name": "Trạm rác",
    "kind": "WASTE_STATION",
-   "x": 94.5,
+   "x": 87.8,
    "y": 11.0,
    "rect": [
     87.0,
@@ -286,7 +286,7 @@
    "x": 8.0,
    "y": 36.0,
    "ports": 2,
-   "heading": -0.588,
+   "heading": -1.0391,
    "in_corridor": false
   },
   {
@@ -296,7 +296,7 @@
    "x": 99.0,
    "y": 36.0,
    "ports": 1,
-   "heading": -2.2143,
+   "heading": -1.8568,
    "in_corridor": false
   },
   {
@@ -306,7 +306,7 @@
    "x": 99.0,
    "y": 4.0,
    "ports": 1,
-   "heading": 2.1421,
+   "heading": 2.583,
    "in_corridor": false
   },
   {
@@ -401,13 +401,13 @@
   {
    "id": "F2-BLOOD",
    "x": 56.0,
-   "y": 16.0,
+   "y": 11.8,
    "real": true
   },
   {
    "id": "F2-CARD",
    "x": 36.0,
-   "y": 13.0,
+   "y": 20.2,
    "real": true
   },
   {
@@ -473,60 +473,60 @@
   {
    "id": "F2-ICU",
    "x": 13.5,
-   "y": 13.0,
+   "y": 20.2,
    "real": true
   },
   {
    "id": "F2-LAB",
    "x": 74.0,
-   "y": 16.0,
+   "y": 11.8,
    "real": true
   },
   {
    "id": "F2-PEDS",
    "x": 78.0,
-   "y": 32.0,
+   "y": 25.8,
    "real": true
   },
   {
    "id": "F2-PHARM",
    "x": 14.0,
-   "y": 32.0,
+   "y": 25.8,
    "real": true
   },
   {
    "id": "F2-RESP",
    "x": 70.5,
-   "y": 5.0,
+   "y": 8.2,
    "real": true
   },
   {
    "id": "F2-STORE",
    "x": 96.0,
-   "y": 32.0,
+   "y": 25.8,
    "real": true
   },
   {
    "id": "F2-SURG",
    "x": 52.5,
-   "y": 5.0,
+   "y": 8.2,
    "real": true
   },
   {
    "id": "F2-WARD-A",
    "x": 36.0,
-   "y": 32.0,
+   "y": 25.8,
    "real": true
   },
   {
    "id": "F2-WARD-B",
    "x": 57.0,
-   "y": 32.0,
+   "y": 25.8,
    "real": true
   },
   {
    "id": "F2-WASTE",
-   "x": 94.5,
+   "x": 87.8,
    "y": 11.0,
    "real": true
   },
