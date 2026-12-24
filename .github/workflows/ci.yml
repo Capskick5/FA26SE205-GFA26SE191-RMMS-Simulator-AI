@@ -17,3 +17,5 @@ jobs:
         run: python -m compileall -q ai-scheduler simulator
       - name: Scheduler tests (planner)
         run: python -m unittest discover -s ai-scheduler/tests -v
+      - name: Robot tests (no Webots, no broker)
+        run: python -m unittest discover -s simulator/tests -v
