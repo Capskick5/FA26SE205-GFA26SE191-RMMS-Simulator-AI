@@ -131,8 +131,11 @@ def check_invariants(tc, req, out):
             tc.assertIn(rid, skipped)
 
 
-def worse(final, draft):
-    """final tệ hơn draft theo cách so 2 tầng của engine.js: trễ trước, bằng nhau thì so tổng (điểm làm tròn 3 số)."""
+def worse(score):
+    """final tệ hơn draft theo cách so 3 tầng: việc khẩn phải chờ, rồi trễ, bằng nhau thì so tổng (điểm làm tròn 3 số)."""
+    final, draft = score["final"], score["draft"]
+    if score["urgentWaiting"] != score["draftUrgentWaiting"]:
+        return score["urgentWaiting"] > score["draftUrgentWaiting"]
     if final["late"] > draft["late"] + 1e-3:
         return True
     return abs(final["late"] - draft["late"]) <= 1e-3 and final["sum"] > draft["sum"] + 1e-3
@@ -239,7 +242,7 @@ class NotWorseThanDraft(unittest.TestCase):
         for k in range(300):
             req = random_req(rng)
             s = plan(req)["score"]
-            if worse(s["final"], s["draft"]):
+            if worse(s):
                 bad.append((k, s["draft"], s["final"]))
         self.assertEqual(bad, [], f"{len(bad)} bộ có final > draft, ví dụ {bad[:3]}")
 
@@ -250,7 +253,7 @@ class NotWorseThanDraft(unittest.TestCase):
             req["config"] = {}           # đúng cấu hình mặc định
             s = plan(req)["score"]
             with self.subTest(case=k):
-                self.assertFalse(worse(s["final"], s["draft"]))
+                self.assertFalse(worse(s))
 
 
 # ================================================================== 7 tất định
@@ -454,10 +457,22 @@ class EdgeCases(unittest.TestCase):
         self.assertEqual(len(out["unassigned"]), 1)
 
     def test_robot_khong_du_pin_cho_ca_chuyen(self):
-        # pin 25%, 0.15%/m, dự trữ 10% → chạy tối đa 100 m; A→F→A ≈ 92 m mỗi lượt
-        req = mk_req([mk_bot("R1", battery=25)], [mk_task("T1", "F", "A")])
-        out = plan(req)
-        check_invariants(self, req, out)
+        # 0.15%/m, dự trữ 15% (như backend gửi); chuyến A→F→A = 92,2 m tốn 13,8% → cần 28,8%
+        for battery, chay in ((28, False), (29, True)):
+            with self.subTest(battery=battery):
+                req = mk_req([mk_bot("R1", battery=battery)], [mk_task("T1", "A", "F")], batteryPerMeter=0.15, reserveBattery=15)
+                out = plan(req)
+                check_invariants(self, req, out)
+                self.assertEqual(bool(out["plans"]), chay)
+                if not chay:
+                    self.assertIn("không đủ pin cho cả chuyến đi lẫn về (cần ít nhất 29%)", out["unassigned"][0]["reason"])
+
+    def test_pin_it_thi_cho_it_viec_hon(self):
+        # B và D cùng một chuyến là 52,9 m (24%), thêm F là 92 m trở lên: pin 28% chỉ đủ chở hai việc gần
+        tasks = [mk_task("GAN1", "A", "B"), mk_task("GAN2", "A", "D"), mk_task("XA", "A", "F")]
+        out = {b: plan(mk_req([mk_bot("R1", battery=b)], tasks, batteryPerMeter=0.15, reserveBattery=15)) for b in (28, 100)}
+        self.assertEqual(out[28]["plans"][0]["taskIds"], ["GAN1", "GAN2"])
+        self.assertEqual(out[100]["plans"][0]["taskIds"], ["GAN1", "GAN2", "XA"])
 
     def test_trung_task_id(self):
         # hành vi mới: taskId trùng → ValueError, không gộp âm thầm

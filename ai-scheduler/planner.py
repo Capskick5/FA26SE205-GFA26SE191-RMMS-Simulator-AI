@@ -7,13 +7,15 @@
 
 4 bước:
   1. LỌC      robot rảnh, đủ pin
-  2. NHÁP     xếp việc hạn sớm trước; lần lượt nhét từng việc vào chỗ làm kế hoạch tốt nhất (hoặc để chờ)
-  3. SỬA DẦN  thử CHUYỂN 1 việc sang robot khác hoặc về hàng chờ, thử ĐỔI CHÉO 2 việc; tốt hơn thì giữ
+  2. NHÁP     xếp việc khẩn trước, rồi hạn sớm trước; lần lượt nhét từng việc vào chỗ làm kế hoạch tốt nhất (hoặc để chờ)
+  3. SỬA DẦN  thử CHUYỂN 1 việc sang robot khác hoặc về hàng chờ, thử ĐỔI CHÉO 2 việc, thử cho việc đang chờ
+              THAY CHỖ một việc đã xếp; tốt hơn thì giữ
   4. TRẢ      kế hoạch + điểm bản nháp so với bản đã sửa
 
-Cách chấm giống hệt frontend (engine.js): so 2 tầng
-  (1) trễ = Σ trọng số × phút trễ quá (hạn + GRACE)          — nhỏ hơn là tốt hơn
-  (2) nếu trễ bằng nhau: tổng = Σ trọng số × phút tới lúc giao + β × tổng mét
+Cách chấm: so 3 tầng, tầng trên bằng nhau mới xét tầng dưới
+  (0) số việc KHẨN phải chờ lượt sau (BR-09: khẩn luôn đi trước)      — ít hơn là tốt hơn
+  (1) trễ = Σ trọng số × phút trễ quá (hạn + GRACE)                    — tầng (1), (2) như engine.js của frontend
+  (2) tổng = Σ trọng số × phút tới lúc giao + β × tổng mét
 Robot đi từ nhà → điểm lấy → các khoa → về nhà. Việc chưa có robot cũng được ước giờ giao (lượt sau).
 Chỉ dùng thư viện chuẩn của Python — không mạng, không API ngoài, không train.
 """
@@ -52,24 +54,27 @@ PRIORITY_TEXT = {"URGENT": "khẩn", "HIGH": "cao"}
 # ------------------------------------------------------------------ dữ liệu
 @dataclass(frozen=True)
 class Cost:
-    """Điểm của kế hoạch, so 2 tầng: trễ trước, rồi tổng."""
+    """Điểm của kế hoạch, so 3 tầng: việc khẩn phải chờ, rồi trễ, rồi tổng."""
     late: float
     sum: float
+    urgent_left: float = 0     # số việc KHẨN để lại lượt sau
 
     def __add__(self, other: "Cost") -> "Cost":
-        return Cost(self.late + other.late, self.sum + other.sum)
+        return Cost(self.late + other.late, self.sum + other.sum, self.urgent_left + other.urgent_left)
 
     def better(self, other: "Cost") -> bool:
+        if self.urgent_left != other.urgent_left:
+            return self.urgent_left < other.urgent_left
         return self.late < other.late - EPS or (abs(self.late - other.late) <= EPS and self.sum < other.sum - EPS)
 
     def text(self) -> str:
-        return f"trễ {self.late:.2f}, tổng {self.sum:.2f}"
+        return (f"{self.urgent_left} việc khẩn phải chờ, " if self.urgent_left else "") + f"trễ {self.late:.2f}, tổng {self.sum:.2f}"
 
     def out(self) -> dict:
         return {"late": round(self.late, 3), "sum": round(self.sum, 3)}
 
 
-ZERO, INF = Cost(0.0, 0.0), Cost(math.inf, math.inf)
+ZERO, INF = Cost(0.0, 0.0), Cost(math.inf, math.inf, math.inf)
 
 
 @dataclass
@@ -340,7 +345,7 @@ class Planner:
                     break
             out[task.id] = (done, who)
             deliver[task.id] = done
-        return out, self._cost(deliver, 0.0)
+        return out, self._cost(deliver, 0.0) + Cost(0.0, 0.0, sum(t.priority == "URGENT" for t in waiting))
 
     # ---------- tìm chỗ nhét tốt nhất cho một việc
     def best_insertion(self, plan: Plan, task_id: str, only: str | None = None):
@@ -399,7 +404,7 @@ class Planner:
 
     # ---------- bước 2: chia nháp
     def step2_greedy(self, plan: Plan) -> Plan:
-        order = sorted(self.tasks.values(), key=lambda t: (_deadline(t), -t.weight, t.id))
+        order = sorted(self.tasks.values(), key=lambda t: (t.priority != "URGENT", _deadline(t), -t.weight, t.id))
         for task in order:
             before, current = self.tries, self.total_cost(plan)
             total, bot_id, cand = self.best_insertion(plan, task.id)
@@ -417,15 +422,21 @@ class Planner:
         same_type = [b for b in self.bots.values() if b.type == task.robot_type]
         if not same_type:
             return f"không có robot loại {task.robot_type} đang rảnh → chờ lượt chia sau"
-        if not any(b.id in plan.routes for b in same_type):
+        ready = [b for b in same_type if b.id in plan.routes]
+        if not ready:
             return "robot cùng loại đều không đủ pin"
+        # đi riêng một chuyến thì cần bao nhiêu pin (kể cả đường về)
+        need = {b.id: (self.d(b.node, task.pickup) + self.d(task.pickup, task.dropoff) + self.d(task.dropoff, b.node))
+                * self.cfg["batteryPerMeter"] + self.cfg["reserveBattery"] for b in ready}
+        if self.cfg["batteryPerMeter"] > 0 and all(b.battery < need[b.id] < math.inf for b in ready):
+            return f"robot cùng loại không đủ pin cho cả chuyến đi lẫn về (cần ít nhất {math.ceil(min(need.values()))}%)"
         if self.best_insertion(plan, task.id)[1] is None:
             return "không xếp được vào chuyến nào: hết ngăn, khác điểm lấy hàng (BR-10) hoặc không có đường"
         return "chờ lượt sau: xếp vào chuyến bây giờ làm việc gấp hơn bị trễ hoặc giao muộn hơn"
 
     # ---------- bước 3: sửa dần
     def step3_improve(self, plan: Plan) -> tuple[Plan, dict]:
-        stats = {"relocate": 0, "swap": 0, "rounds": 0, "timeUp": False}
+        stats = {"relocate": 0, "swap": 0, "replace": 0, "rounds": 0, "timeUp": False}
         stop_at = time.perf_counter() + float(self.cfg["timeLimitSeconds"])
         improved = True
         while improved and stats["rounds"] < int(self.cfg["maxRounds"]):
@@ -482,6 +493,32 @@ class Planner:
                         plan = trial
                         stats["swap"] += 1
                         improved = True
+            # (c) THAY CHỖ: việc w đang chờ lên xe thay việc x; x thử sang chỗ khác, không có chỗ tốt thì x chờ
+            for w in sorted(set(self.tasks) - set(self._assigned(plan))):
+                if time.perf_counter() > stop_at:
+                    stats["timeUp"] = True
+                    break
+                before = self.total_cost(plan)
+                best, swapped, out_id = before, None, None
+                for x in self._assigned(plan):
+                    if self.tasks[x].robot_type != self.tasks[w].robot_type:
+                        continue
+                    trial = self._without(plan, x)
+                    after, bot_id, cand = self.best_insertion(trial, w, only=self._owner(plan, x))
+                    if bot_id is None:
+                        continue
+                    trial.routes[bot_id] = cand
+                    moved, other, cand = self.best_insertion(trial, x)
+                    if other is not None and moved.better(after):
+                        trial.routes[other] = cand
+                        after = moved
+                    if after.better(best):
+                        best, swapped, out_id = after, trial, x
+                if swapped is not None:
+                    self._log("3-SỬA", f"THAY CHỖ: {w} (đang chờ) lên xe thay {out_id}. {before.text()} → {best.text()} (tốt hơn → GIỮ)")
+                    plan = swapped
+                    stats["replace"] += 1
+                    improved = True
         self._log("3-SỬA", f"DỪNG sau {stats['rounds']} vòng: {self.total_cost(plan).text()}")
         return plan, stats
 
@@ -537,12 +574,13 @@ class Planner:
                 "draft": draft_cost.out(),               # bản nháp = "hạn sớm trước, chỗ tốt nhất"
                 "final": cost.out(),                     # sau khi AI sửa dần
                 "improvementPct": round(gain, 1),
+                "draftUrgentWaiting": draft_cost.urgent_left, "urgentWaiting": cost.urgent_left,   # việc khẩn phải chờ lượt sau
                 "lateTasks": sum(1 for x in explain if x["lateSec"] > 0),
                 "draftLateTasks": self._late_count(draft),
                 **self._totals(draft, "draft"),
                 **self._totals(plan, "final"),
             },
-            "meta": {"algorithm": "greedy-insertion + local-search (relocate, swap)",
+            "meta": {"algorithm": "greedy-insertion + local-search (relocate, swap, replace)",
                      "improved": improved, "elapsedMs": round(elapsed * 1000, 1), "tried": self.tries, **stats},
             "trace": self.trace,     # từng bước AI nghĩ (để Operator/hội đồng xem; backend có thể bỏ qua)
         }
@@ -600,7 +638,9 @@ def _deadline_text(task: Task) -> str:
 
 
 def _gain(draft: Cost, final: Cost) -> float:
-    """% cải thiện: theo phút trễ nếu bản nháp có trễ, không thì theo tổng."""
+    """% cải thiện: theo số việc khẩn phải chờ nếu bớt được, không thì theo phút trễ nếu bản nháp có trễ, không nữa thì theo tổng."""
+    if draft.urgent_left > final.urgent_left:
+        return (draft.urgent_left - final.urgent_left) / draft.urgent_left * 100
     if draft.late > EPS:
         return (draft.late - final.late) / draft.late * 100
     if draft.sum > EPS and not math.isinf(draft.sum):

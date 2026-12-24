@@ -97,6 +97,7 @@ class EngineRules(unittest.TestCase):
         self.assertTrue(Cost(0.0, 1000.0).better(Cost(0.01, 0.0)))   # bớt trễ quan trọng hơn mọi quãng đường
         self.assertTrue(Cost(1.0, 5.0).better(Cost(1.0, 6.0)))
         self.assertFalse(Cost(1.0, 5.0).better(Cost(1.0, 5.0)))
+        self.assertTrue(Cost(9.0, 9.0, urgent_left=0).better(Cost(0.0, 0.0, urgent_left=1)))   # khẩn đi trước, rồi mới tới trễ
 
     def test_grace_va_trong_so(self):
         # giao ở E lúc 40 s (đi) + 30 s (lấy) + 30 s (giao) = 100 s; hạn 0 s + GRACE 60 s → trễ 40 s
@@ -147,6 +148,41 @@ class EngineRules(unittest.TestCase):
         self.assertEqual(out["explain"][0]["etaSec"], 7200)
 
 
+class UrgentFirst(unittest.TestCase):
+    """BR-09: còn robot chở được thì đơn khẩn đi ngay chuyến này, đơn thường nhường chỗ."""
+
+    def test_khan_khong_han_khong_bi_don_thuong_co_han_day_ra(self):
+        # xe 4 ngăn, 5 đơn thường sắp tới hạn + 1 đơn khẩn không ghi hạn → trước đây đơn khẩn phải chờ
+        normal = [task(f"T{i}", "A", "B", 70) for i in range(5)]
+        urgent = {**task("KHAN", "A", "E", 0, prio="URGENT"), "deadline": None}
+        out = run([bot("R1")], [*normal, urgent], serviceSeconds=30)
+        self.assertEqual(owner(out, "KHAN"), "R1")
+        self.assertEqual((out["score"]["urgentWaiting"], len(out["unassigned"])), (0, 2))
+
+    def test_khan_nhieu_hon_so_ngan(self):
+        out = run([bot("R1", slots=2)], [task(f"K{i}", "A", "C", 600, prio="URGENT") for i in range(3)] + [task("T", "A", "B", 10)])
+        self.assertEqual((out["score"]["urgentWaiting"], sorted(u["taskId"] for u in out["unassigned"])[-1]), (1, "T"))
+
+    def test_100_bo_ngau_nhien_khan_chi_cho_khi_het_cho(self):
+        rng = random.Random(9)
+        for k in range(100):
+            slots = rng.choice([1, 2, 4])
+            tasks = [{**task(f"T{i}", "A", rng.choice("BCDE"), rng.randint(20, 400), prio=rng.choice(["URGENT", "HIGH", "NORMAL"])),
+                      **({"deadline": None} if rng.random() < 0.5 else {})} for i in range(rng.randint(3, 9))]
+            out = run([bot("R1", slots=slots)], tasks, serviceSeconds=5)
+            n = sum(t["priority"] == "URGENT" for t in tasks)
+            with self.subTest(case=k):
+                self.assertEqual(out["score"]["urgentWaiting"], max(0, n - slots))
+
+
+class Replace(unittest.TestCase):
+    def test_viec_dang_cho_len_xe_thay_viec_it_gap_hon(self):
+        # xe 1 ngăn. Bản nháp xếp CAO sau vì không ghi hạn, xe đã có THUONG; giao CAO trước rẻ hơn (trọng số 3) mà THUONG vẫn kịp.
+        out = run([bot("R1", slots=1)], [task("THUONG", "A", "E", 900), {**task("CAO", "A", "E", 0, prio="HIGH"), "deadline": None}])
+        self.assertEqual(owner(out, "CAO"), "R1")
+        self.assertEqual(out["meta"]["replace"], 1)
+
+
 class Queue(unittest.TestCase):
     """Điểm lấy hàng phục vụ 1 robot một lúc: robot tới sau phải xếp hàng."""
 
@@ -185,7 +221,7 @@ class Improvement(unittest.TestCase):
             tasks = [task(f"T{i}", rng.choice(list(POS)), rng.choice(list(POS)), rng.randint(10, 120),
                           prio=rng.choice(["URGENT", "NORMAL"])) for i in range(rng.randint(1, 7))]
             s = run(robots, tasks, serviceSeconds=3)["score"]
-            self.assertFalse(worse(s["final"], s["draft"]))
+            self.assertFalse(worse(s))
 
     def test_ket_qua_on_dinh(self):
         robots = [bot("R1"), bot("R2", node="E")]
@@ -193,7 +229,7 @@ class Improvement(unittest.TestCase):
         self.assertEqual(run(robots, tasks)["plans"], run(robots, tasks)["plans"])
 
     def test_kich_ban_demo_f2(self):
-        """Kịch bản trong demo/: không việc nào trễ; SUP-01 đầy 3 ngăn nên việc khẩn thứ 4 của kho chờ lượt sau (BR-11)."""
+        """Kịch bản trong demo/: không việc nào trễ; SUP-01 chỉ có 3 ngăn (BR-11) nên 1 việc THƯỜNG của kho chờ lượt sau, 2 việc khẩn đi hết."""
         root = Path(__file__).resolve().parents[2]
         sys.path.insert(0, str(root / "demo"))
         import json
@@ -208,7 +244,7 @@ class Improvement(unittest.TestCase):
         out = plan({"now": NOW, "robots": robots, "tasks": tasks, "distances": g.distances(nodes),
                     "config": sc["config"]})
         self.assertEqual(out["score"]["lateTasks"], 0)
-        self.assertEqual([u["taskId"] for u in out["unassigned"]], ["NV-05"])
+        self.assertEqual([u["taskId"] for u in out["unassigned"]], ["NV-02"])
         self.assertTrue(all(len(p["taskIds"]) <= 3 for p in out["plans"] if p["robotId"] == "SUP-01"))
 
 
