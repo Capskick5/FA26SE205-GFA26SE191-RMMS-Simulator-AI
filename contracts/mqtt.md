@@ -1,4 +1,4 @@
-# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v1.2, 06/12/2026)
+# Hợp đồng MQTT — Backend ↔ Robot (bản nháp v1.4, 24/12/2026)
 
 Robot (Webots hôm nay, robot thật sau này) và Backend chỉ nói chuyện qua Mosquitto bằng các topic dưới đây.
 Hai bên làm đúng file này thì không cần biết code của nhau. **Đổi gì ở đây phải báo cả hai bên.**
@@ -47,6 +47,20 @@ vẫn biết mình đang tạm ngưng hay bảo trì. Robot thêm hay xoá ở S
 **v1.2 (06/12, phiên 7d):** chỉ đổi hành vi, không đổi tin. Robot về trạm theo `CHARGE` thì sạc tới 100% và ở `CHARGING` ít nhất
 5 giây, kể cả khi pin đã đầy, rồi mới `IDLE`. Trước đây robot pin ≥ 95% chỉ `CHARGING` đúng một bước nên backend không thấy và web
 hiện "Sẵn sàng" ngay. Backend đóng phiên QUEUED khi robot báo `IDLE` sau `COMMAND_DONE` của `CHARGE`.
+
+**v1.3 (22/12):** không đổi dạng tin, đổi cách xử lý khi **mất tin**. Robot giữ `event` xảy ra lúc mất mạng rồi gửi bù (mục 2b). Backend:
+nhận robot về trạm từ bất kỳ trạng thái nào, có lưới an toàn cho chuyến bị thiếu tin, xử lý tin của chuyến đã đóng (mục 2d), và đổi luật
+gửi lại lệnh (mục 2e). Robot rảnh ở trạm mà pin dưới 70% thì tự sạc (mục 4).
+
+**v1.4 (24/12):** dừng khẩn. `STOP`, `RESUME` có thêm `by: "OPERATOR"` khi **người** ra lệnh (nút Dừng khẩn / Chạy tiếp, hoặc Operator cho
+chạy tiếp ở màn Sự cố). Người đã bấm dừng thì chỉ người mới cho chạy lại: robot bỏ qua `RESUME` do hệ thống tự gửi (vd vừa vượt xong vật
+cản). Nhận `order` mới trong lúc dừng khẩn thì robot giữ lệnh và vẫn đứng yên. Không có `by` thì xử lý như trước. Bấm dừng khẩn khi đang
+có vật cản: hết vật cản thì robot vẫn gửi `RECOVERED {error: OBSTACLE}` nhưng đứng chờ người; cho chạy tiếp mà vật cản còn đó thì robot
+quay lại `OBSTACLE`. `state` có thêm `stoppedBy`.
+
+Cùng bản này, chỉ đổi hành vi: hàng cũ trong ngăn không tính là đã lấy hàng (mục 1b); robot kẹt lần hai ở đúng một chỗ thì chờ người
+(mục 1c); `ACTIVATE` thì robot đang đứng giữa đường luôn về trạm; robot có mạng lại, không còn lệnh mà trong ngăn còn hàng thì backend mở
+sự cố (mục 2d).
 
 | Topic | Chiều | Khi nào | QoS / retain |
 |---|---|---|---|
@@ -114,6 +128,8 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
 
 | Lệnh | Khi nào (nút trên màn Operator) | Robot làm gì |
 |---|---|---|
+| `{ "command": "STOP", "by": "OPERATOR" }` | "Dừng khẩn" (v1.4); không có `by`: backend dừng robot vì sự cố | đứng yên ngay, `status: ERROR`, `error: OPERATOR_STOP`, giữ lệnh đang dở; đang chờ ở điểm dừng thì đồng hồ chờ cũng dừng |
+| `{ "command": "RESUME", "by": "OPERATOR" }` | "Chạy tiếp"; sự cố: cho robot chạy tiếp (v1.4) | chạy tiếp lệnh đang dở. Đang dừng khẩn do người bấm mà `RESUME` không có `by` thì vẫn đứng yên, chỉ trả `COMMAND_DONE` |
 | `{ "command": "CANCEL", "robotId": "MED-01" }` | Huỷ chuyến; sự cố: giao lại cho robot khác, về hàng chờ, giao tay xong, bảo trì, sạc | dừng tại chỗ, về `IDLE`, xoá lỗi (v0.7) |
 | `{ "command": "CONFIRM", "robotId": "MED-01" }` | "Đã lấy hàng" / "Cho đi tiếp" | thôi chờ cảm biến, đi tiếp (`STOP_DONE` với `by: OPERATOR`) |
 | `{ "command": "EXTEND", "robotId": "MED-01", "seconds": 120 }` | "Chờ thêm" (sau khi hết giờ) | chờ cảm biến thêm `seconds` giây |
@@ -126,7 +142,7 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
 | `{ "command": "CHARGE", "robotId": "MED-01" }` | Operator bấm "Sạc"; sự cố: "Giao tay xong, robot về sạc", "Sạc" (v0.9) | bỏ lệnh đang có, xoá lỗi, `RETURNING` về trạm (không dừng vì pin thấp trên đường), tới trạm thì luôn `CHARGING`, sạc tới 100% và ít nhất 5 s rồi `IDLE` (v1.2) |
 | `{ "command": "SUSPEND", "robotId": "MED-01" }` | "Tạm ngưng" (v1.1) | làm nốt chuyến đang có rồi về trạm như thường; không nhận `order` mới (bỏ qua, vẫn trả `COMMAND_DONE`) |
 | `{ "command": "MAINTENANCE", "robotId": "MED-01" }` | "Gửi bảo trì" (v1.1; backend chỉ gửi khi robot không có chuyến) | bỏ lệnh đang có, thôi sạc, đứng yên tại chỗ `IDLE`, xoá lỗi; không nhận `order` mới |
-| `{ "command": "ACTIVATE", "robotId": "MED-01" }` | "Kích hoạt lại", "Đưa về hoạt động" (v1.1) | nhận `order` như thường; đang `ERROR` thì bỏ lệnh dở, về `IDLE`, xoá lỗi |
+| `{ "command": "ACTIVATE", "robotId": "MED-01" }` | "Kích hoạt lại", "Đưa về hoạt động" (v1.1) | nhận `order` như thường; đang `ERROR` thì bỏ lệnh dở, về `IDLE`, xoá lỗi; đang đứng ngoài trạm thì về trạm, không đứng chắn lối (v1.4), pin dưới 70% thì sạc (v1.3) |
 | `{ "command": "SKIP", "orderId": "CH-100", "stopSeqs": [3, 4] }` | backend, khi bỏ điểm giao của chuyến đang chạy ("Đi với phần đã có", v0.9) | không ghé các điểm đó, tìm lại đường qua các điểm còn lại; hết điểm thì về trạm. `orderId` khác chuyến đang chạy thì bỏ qua |
 
 **`addStop` (lệnh `RETURN`, v0.8).** Robot nhận khi `orderId` trùng lệnh đang chạy, kể cả khi đã xong điểm cuối và đang `RETURNING`:
@@ -164,7 +180,8 @@ Backend không đếm lại các bộ đếm của robot: robot mất kết nố
 |---|---|---|
 | **Pin ≤ 15%** khi đang làm việc | chạy tiếp | event `BATTERY_LOW` (1 lần) |
 | **Pin ≤ 10%** khi đang làm việc (hết pin giữa đường) | **dừng tại chỗ**, giữ hàng trong ngăn, chờ người | `status: ERROR`, `error: BATTERY_CRITICAL`; event `BATTERY_CRITICAL` có `x, y, cargo[{slot, taskId}]` |
-| **Mất mạng** | vẫn chạy lệnh đang có (robot tự hành), không báo về được | hết `state` → >5 s coi mất kết nối; ~15 s sau Mosquitto gửi `connection: OFFLINE`; có mạng lại → `ONLINE` + `state` như bình thường |
+| **Mất mạng** | vẫn chạy lệnh đang có (robot tự hành), không báo về được; giữ lại mọi `event` (v1.3) | hết `state` → >5 s coi mất kết nối; ~15 s sau Mosquitto gửi `connection: OFFLINE`; có mạng lại → `ONLINE`, các `event` đã giữ, rồi `state` như bình thường |
+| **Bị chắn đường** | 60 giây không tiến thêm được 0,5 m về điểm kế thì dừng; 20 giây sau tự thử lại **một lần**, vẫn kẹt ở đúng chỗ đó thì đứng chờ người (v1.4) | `status: ERROR`, `error: OBSTACLE`; thử lại thì event `RECOVERED {error: OBSTACLE}`; chờ người thì cần `RESUME`, `RECOVER` hoặc `CANCEL` |
 
 Gợi ý backend: `BATTERY_CRITICAL` → tạo sự cố, Operator chọn **cứu tại chỗ** (gửi `RECOVER`) hoặc **chuyển việc cho robot khác**
 (huỷ chuyến này, tạo chuyến mới từ vị trí `x, y` của robot hỏng — hàng trong `cargo`).
@@ -181,6 +198,10 @@ Mỗi ngăn có 1 cảm biến: **có hộp hàng / trống**. Robot biết vi�
 Cảm biến xác nhận đủ → event `STOP_DONE` (`by: SENSOR`) → chờ 1,5 s (đóng ngăn) → robot rời điểm dừng.
 Lệnh **không có** `compartments` (vd gửi tay) → robot đứng cứng 5 giây như v0.1.
 
+**Hàng cũ (v1.4).** Ngăn đang có hàng lúc nhận `order` mới thì đó là hàng của chuyến trước chưa ai lấy ra: `state.compartments[].taskId` vẫn
+ghi việc cũ, và ở điểm `PICKUP` ngăn đó **chưa tính là có hàng**. Người ở điểm lấy bỏ hàng cũ ra (cảm biến thấy trống) rồi đặt hàng mới vào
+thì robot mới đi. Riêng đúng việc đó ở đúng ngăn đó thì tính là đã có hàng.
+
 **Ý nghĩa cho backend:** rời `AT_STOP` ở điểm `PICKUP` = đã lấy đủ hàng; rời `AT_STOP` ở điểm `DELIVER` = ngăn đã
 trống — nay là do **cảm biến đo thật**, không còn là đoán theo thời gian. Muốn biết chính xác thì nghe event `STOP_DONE`.
 
@@ -192,7 +213,7 @@ trống — nay là do **cảm biến đo thật**, không còn là đoán theo 
   "x": 19.4, "y": 22.0, "theta": 0.0,
   "battery": 82, "speed": 0.95,
   "status": "MOVING", "orderId": "T-0012",
-  "nextNodeId": "J:F2-WARD-A", "atStopSeq": null, "atNodeId": null, "synced": true, "error": null,
+  "nextNodeId": "J:F2-WARD-A", "atStopSeq": null, "atNodeId": null, "synced": true, "error": null, "stoppedBy": null,
   "compartments": [ { "slot": 1, "occupied": true, "taskId": "NV-0101" }, { "slot": 2, "occupied": false, "taskId": null } ],
   "wait": null
 }
@@ -208,6 +229,7 @@ Khi đang chờ ở điểm dừng: `"wait": { "stopSeq": 1, "expect": "LOAD", "
 | `atNodeId` | mã điểm đang dừng (khi `AT_STOP`), còn lại `null` |
 | `synced` | `false` = vừa khởi động, chưa có trạng thái đầu (mục 2c); robot không gửi trường này được coi là `true` |
 | `error` | mã sự cố khi `status = ERROR`: `BATTERY_CRITICAL`, `OPERATOR_STOP`, `OBSTACLE` (v0.8) hoặc mã lỗi khác; còn lại `null` |
+| `stoppedBy` | `"OPERATOR"` khi robot đang dừng khẩn do người bấm (v1.4); còn lại `null` |
 | `theta` | hướng mặt robot (radian): 0 = đông, π/2 = bắc |
 | `battery` | % pin (số nguyên) |
 
@@ -240,6 +262,7 @@ Chỉ backend đổi; robot luôn dùng mét.
    Backend mở **một** sự cố `FAULT` (xử lý như robot hỏng, B1/B2) cho chuyến đó ngay khi nhận `state` đầu tiên có `synced: false`;
    robot chuyển `ERROR`, Operator chọn trên màn Sự cố: cử người giao tay, giao lại robot khác hoặc đưa về hàng đợi. Chuyến cũ kết thúc
    (`ABORTED`), robot hết giữ chuyến. Robot không có chuyến khởi động lại thì không mở sự cố. (Từ 12/12/2026; trước đó chuyến treo mãi.)
+   Đã giao hết, trên xe không còn hàng, chỉ còn đường về trạm: chuyến kết thúc luôn (`COMPLETED`), không mở sự cố (24/12/2026).
 
 ## 2b. `event` — chuyện xảy ra một lần
 
@@ -260,9 +283,12 @@ Chỉ backend đổi; robot luôn dùng mét.
 | `RECOVERED` | `error` | người đã xử lý (lệnh `RECOVER`), hoặc robot tự vượt vật cản (`error: OBSTACLE`), robot chạy tiếp |
 | `COMMAND_DONE` | `command, commandId` | robot đã nhận và làm phần tức thời của lệnh có `commandId` (mọi lệnh, `order` là `command: "ORDER"`, v0.9). Lệnh trùng → gửi lại |
 
+**Mất mạng thì không bỏ `event` (v1.3).** Robot giữ lại theo thứ tự, `ts` là giờ chuyện **xảy ra**; có mạng lại thì gửi hết trước `state`
+đầu tiên, nên backend biết "đã giao xong" trước khi thấy "đang rảnh ở trạm". `state` thì không gửi bù, chỉ cần tin mới nhất.
+
 ## 2d. Backend xử lý sự kiện
 
-`orderId` phải là chuyến đang chạy của đúng robot; lệnh gửi tay (không có chuyến) chỉ cập nhật ngăn.
+`orderId` phải là chuyến đang chạy của đúng robot; lệnh gửi tay (không có chuyến) chỉ cập nhật ngăn. Ngoại lệ là chuyến đã đóng, xem cuối mục.
 
 | Nhận | Backend làm |
 |---|---|
@@ -277,22 +303,38 @@ Chỉ backend đổi; robot luôn dùng mét.
 | `PICKUP_FAILED` | đóng A5 như "Đi với phần đã có": nhiệm vụ thiếu về RESCHEDULED |
 | `BATTERY_LOW` | khi có chuyến và robot chưa có sự cố mở: cảnh báo B6 |
 | `BATTERY_CRITICAL` | sự cố hỏng B6C, robot ERROR; đóng cảnh báo B6 nếu có |
-| `state` sang `ERROR` với `error: OBSTACLE` | sự cố vật cản, robot tự thử 3 lần; `RECOVERED {error: OBSTACLE}` → lần thử kế thành công |
+| `state` sang `ERROR` với `error: OBSTACLE` | sự cố vật cản, robot tự thử 3 lần; `RECOVERED {error: OBSTACLE}` → lần thử kế thành công; đã hết 3 lần mà chưa cử ai thì sự cố tự đóng, robot chạy tiếp; cử người rồi thì `STOP` giữ robot lại (v1.4) |
 | `state` sang `ERROR` với mã khác (không phải `OPERATOR_STOP`, `BATTERY_CRITICAL`) | sự cố hỏng `FAULT` |
-| quá 5 giây không có `state` | sự cố `DISCONNECTED` (B5); tự đóng khi robot báo lại |
+| quá 5 giây không có `state` | sự cố `DISCONNECTED` (B5); tự đóng khi robot báo lại. Operator "Coi như robot hỏng" thì phải trả lời hàng đang ở đâu, vì tin cuối của robot có thể đã cũ (v1.3) |
 | `COMMAND_DONE` | dòng outbox `commandId` của đúng robot → `DELIVERED` (mục 2e) |
-| `state` từ `RETURNING` sang `IDLE`/`CHARGING` | chuyến COMPLETED nếu mọi điểm dừng đã xong; chỉ còn điểm `RETURN` chưa làm thì điểm đó SKIPPED. Sang `CHARGING` thì xem mục 4 |
+| `state` sang `IDLE`/`CHARGING` từ trạng thái khác (không riêng `RETURNING`: robot về tới trạm trong lúc mất mạng, v1.3) | chuyến COMPLETED nếu mọi điểm dừng đã xong; chỉ còn điểm `RETURN` chưa làm thì điểm đó SKIPPED. Sang `CHARGING` thì xem mục 4 |
+| robot báo rảnh (`IDLE`/`CHARGING`, `orderId: null`) quá 15 giây mà chuyến của nó còn mở (v1.3) | thiếu tin: đóng chuyến nếu mọi điểm dừng đã xong; không thì sự cố `FAULT`, Operator xem hàng còn trong ngăn rồi mới chọn cách xử lý. Chuyến mà `order` còn đang gửi thì chờ mục 2e |
 | `state` `CHARGING` khi robot rảnh | mở phiên sạc của hệ thống, robot CHARGING (mục 4) |
 
-Backend giữ phiên MQTT 1 giờ nên không mất `event` khi khởi động lại. Sự kiện lặp không đổi gì thêm.
+Backend giữ phiên MQTT 1 giờ nên không mất `event` khi khởi động lại; nó nối broker **sau khi** đã nạp danh sách robot, nếu không thì
+`event` broker trả ngay lúc nối sẽ bị bỏ (v1.3). Sự kiện lặp không đổi gì thêm.
+
+**Tin của chuyến đã đóng (v1.3).** Robot mất mạng bị coi như hỏng, chuyến bị cắt, rồi robot có mạng lại:
+
+- `STOP_DONE by: SENSOR` ở điểm giao: khoa đã lấy hàng thật → nhiệm vụ COMPLETED và rời hàng chờ. Nếu nhiệm vụ đã giao cho robot khác thì
+  mở cảnh báo để Operator kiểm tra, tránh giao hai lần.
+- Robot vẫn đang chạy lệnh của chuyến đó → gửi `CANCEL` mới. Nhiệm vụ còn trong ngăn mà đã về hàng chờ thì lấy ra khỏi hàng chờ và mở sự cố
+  `FAULT` đề xuất cử người giao tay (hàng không xuất kho lần 2).
+- Robot không còn lệnh nào (vừa có mạng đã nhận `CANCEL` broker giữ hộ) nhưng trong ngăn còn hàng (v1.4) → xử lý như dòng trên, không cần
+  `CANCEL`. Nhiệm vụ đang chạy trên robot khác, đã giao xong hoặc đã huỷ thì mở cảnh báo để lấy hàng ra trả về kho.
+- Chuyến còn mở nhưng đang "coi như hỏng": gửi `STOP` mới, tính lại hàng theo những gì robot vừa báo.
 
 ## 2e. Giao lệnh chắc chắn (v0.9)
 
 - Outbox `SENT` chỉ nghĩa là broker đã nhận. Robot trả `COMMAND_DONE` → `DELIVERED`.
 - `SENT` quá 15 giây chưa có `COMMAND_DONE` mà robot đang kết nối → gửi lại cùng `commandId` (tối đa 3 lần). Robot mất kết nối thì
   không gửi lại và không đếm: sự cố `DISCONNECTED` lo phần đó.
-- Hết 3 lần: dòng `FAILED`. Lệnh làm robot đổi việc (`order`, `STOP`, `CANCEL`, `CHARGE`, `SKIP`) → sự cố `MQTT_DISPATCH_FAILED`;
-  lệnh khác chỉ ghi nhật ký. `INIT` không qua outbox, đã có cơ chế gửi lại riêng (mục 2c).
+- **Mất broker (v1.3):** không gửi và không đếm lần nào; `BROKER_DOWN` báo Operator, broker chạy lại thì gửi tiếp theo đúng thứ tự.
+- `order` gửi lại chừng nào chuyến còn chờ robot nhận (`DISPATCHED`), không giới hạn giờ (v1.3). Lệnh khác gửi quá 10 phút thì thôi, vì
+  robot có thể đã ở chỗ khác.
+- Hết 3 lần, hoặc broker từ chối quá `Mqtt:MaxAttempts` lần: dòng `FAILED`. Lệnh làm robot đổi việc (`order`, `STOP`, `CANCEL`, `CHARGE`,
+  `SKIP`) → sự cố `FAULT` để Operator xử lý trên màn Sự cố (v1.3; không còn cảnh báo riêng `MQTT_DISPATCH_FAILED`); lệnh khác chỉ ghi nhật
+  ký. `INIT` không qua outbox, đã có cơ chế gửi lại riêng (mục 2c).
 
 ## 3. `connection`
 
@@ -306,7 +348,8 @@ Backend: `OFFLINE` → robot mất kết nối ngay; `ONLINE` một mình chưa 
 ## 4. Sạc pin (v0.8)
 
 Robot xong chuyến thì tự về trạm; pin dưới 95% thì tự sạc (`CHARGING`), tới 95% thì `IDLE`. Về trạm theo `CHARGE` thì sạc tới 100%
-và ít nhất 5 giây (v1.2). **Robot là chuẩn**, backend theo.
+và ít nhất 5 giây (v1.2). Robot rảnh ở trạm mà pin dưới 70% cũng tự sạc tới 95% (v1.3), để luôn đủ pin cho chuyến dài nhất và tuyến định
+kỳ. **Robot là chuẩn**, backend theo.
 Muốn robot về sạc ngay (đang đứng giữa hành lang, pin thấp) thì backend gửi `CHARGE` (v0.9); phiên sạc QUEUED, robot `CHARGING`
 trong database suốt đường về, `RETURNING` hay `IDLE` trước khi tới trạm không đóng phiên:
 - robot báo `CHARGING` khi database ghi robot rảnh → backend mở phiên sạc của hệ thống (không có người tạo), robot `CHARGING`, không

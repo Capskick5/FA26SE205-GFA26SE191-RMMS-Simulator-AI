@@ -20,7 +20,7 @@ import os
 import queue
 import sys
 import time
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from datetime import datetime, timezone
 
 from controller import Robot
@@ -63,12 +63,13 @@ DEPART_S = 15                         # điểm GIAO: ngăn đã trống mà kh�
 RETURN_WAIT_S = 60                    # điểm RETURN: chờ người lấy hàng hụt ra tối đa 60 s rồi về trạm
 STUCK_S = 60                          # THÊM (11/12): đang chạy mà 60 s không tiến thêm 0.5 m về điểm kế → coi là KẸT
 STUCK_PROGRESS_M = 0.5                #   (vd hành lang hẹp hơn thân robot) → báo ERROR/OBSTACLE như vật cản thật
-STUCK_RETRY_S = 20                    #   rồi 20 s sau tự thử đi tiếp; vẫn kẹt thì báo lại
+STUCK_RETRY_S = 20                    #   rồi 20 s sau tự thử đi tiếp MỘT lần; vẫn kẹt ở đúng chỗ đó thì chờ người
 BATTERY_PER_M = 0.15                  # % pin mỗi mét
 BATTERY_LOW, BATTERY_CRITICAL = 15, 10   # % — khớp cấu hình backend (Battery.WarningPercent / CriticalPercent)
 RESCUE_BATTERY = 60                   # người tới thay/sạc pin tại chỗ (lệnh RECOVER) → pin lên mức này
 CHARGE_PER_S = 1.0                    # % pin mỗi giây khi sạc
-FULL_PCT = 95                         # tự sạc (sau chuyến, INIT): tới mức này thì sẵn sàng
+FULL_PCT = 95                         # tự sạc (sau chuyến, INIT, lúc rảnh): tới mức này thì sẵn sàng
+IDLE_CHARGE_PCT = 70                  # rảnh ở trạm mà pin dưới mức này thì tự sạc: đủ pin cho mọi chuyến và tuyến định kỳ
 ORDERED_CHARGE_MIN_S = 5              # lệnh CHARGE: sạc tới 100% và ít nhất 5 s, kể cả khi pin đã đầy
 SENSORS = ("ds_front", "ds_front_left", "ds_front_right", "ds_diag_left", "ds_diag_right", "ds_left", "ds_right")
 LED = {"IDLE": 1, "MOVING": 2, "AT_STOP": 2, "RETURNING": 2, "CHARGING": 3, "ERROR": 4}
@@ -132,6 +133,7 @@ class Radio:
     def __init__(self, rid):
         self.rid = rid
         self.inbox = queue.Queue()
+        self.backlog = deque()             # sự kiện chưa gửi được vì mất mạng, có mạng lại thì gửi bù đúng thứ tự
         self.client = None
         if mqtt is None:
             print(f"[{rid}] THIẾU paho-mqtt → chạy: pip install paho-mqtt", flush=True)
@@ -179,14 +181,19 @@ class Radio:
         return self.client is not None and self.dark_until is None and self.client.is_connected()
 
     def send_state(self, payload):
+        self.flush_events()                # sự kiện cũ đi trước: "đã giao xong" phải tới backend trước "đang rảnh ở trạm"
         if self.online:
             self.client.publish(f"rmms/v1/{self.rid}/state", json.dumps(payload), qos=0)
 
     def send_event(self, payload):
-        """Sự kiện một lần (cảm biến ngăn đổi, hết giờ chờ...) — QoS 1 để backend không bỏ sót."""
-        if self.online:
-            self.client.publish(f"rmms/v1/{self.rid}/event",
-                                json.dumps({"robotId": self.rid, "ts": now_iso(), **payload}), qos=1)
+        """Sự kiện một lần (cảm biến ngăn đổi, hết giờ chờ...) — QoS 1 để backend không bỏ sót.
+        Mất mạng thì giữ lại kèm giờ xảy ra, có mạng lại mới gửi (contracts/mqtt.md mục 2b)."""
+        self.backlog.append(json.dumps({"robotId": self.rid, "ts": now_iso(), **payload}))
+        self.flush_events()
+
+    def flush_events(self):
+        while self.online and self.backlog:
+            self.client.publish(f"rmms/v1/{self.rid}/event", self.backlog.popleft(), qos=1)
 
 
 # ============================================================ chạy theo điểm + né vật cản
@@ -311,10 +318,12 @@ class RmmsRobot:
         self.slot_dist = {i: 0.3 for i in self.slots}
         self.slot_votes = {i: 0 for i in self.slots}
         self.task_slot, self.task_item, self.stop_info = {}, {}, {}
+        self.old_cargo = {}                # ngăn → việc cũ: hàng của chuyến trước chưa ai lấy ra
         self.return_path = None                         # "returnPath" của lệnh: đường về trạm do backend tính
         self.wait = None                   # đang chờ cảm biến ở điểm dừng (xem start_wait)
         self.error = None                  # sự cố đang có, vd "BATTERY_CRITICAL" (status = ERROR)
         self.before_error = None           # trạng thái trước sự cố, để RECOVER chạy tiếp
+        self.held = False                  # đang dừng khẩn do người bấm: chỉ người mới cho chạy lại, hệ thống không tự gỡ
         self.low_warned = False            # đã báo pin yếu chưa (báo 1 lần)
         self.synced = False                # chưa nhận trạng thái đầu (INIT) từ backend, xem contracts/mqtt.md mục 2c
         self.sent_status = None            # trạng thái của tin state gần nhất
@@ -324,6 +333,7 @@ class RmmsRobot:
         self.ordered_until = None          # đang sạc theo lệnh CHARGE: sạc tới 100% và tới mốc giờ này mới xong
         self.mode = "ACTIVE"               # SUSPENDED / MAINTENANCE: không nhận chuyến mới (contracts/mqtt.md v1.1)
         self.stuck = None                  # THÊM (11/12): theo dõi kẹt [khoá điểm đang tới, khoảng cách tốt nhất, giờ tiến gần nhất, giờ xét gần nhất]
+        self.stuck_at = None               # chỗ vừa kẹt và đã tự thử lại; qua được điểm đó thì xoá
 
     def event(self, payload):
         self.radio.send_event({"orderId": self.order_id, **payload})
@@ -344,9 +354,12 @@ class RmmsRobot:
                 self.event({"type": "SLOT", "slot": i, "occupied": full, "distanceM": round(v, 3),
                                        "taskId": self._slot_task(i)})
                 self.slot_dist[i] = v                  # số đo lúc trạng thái ổn định gần nhất
+                self.old_cargo.pop(i, None)            # ngăn vừa đổi: hàng cũ đã được lấy ra
             self.slot_full[i] = full
 
     def _slot_task(self, slot):
+        if slot in self.old_cargo:
+            return self.old_cargo[slot]
         return next((t for t, s in self.task_slot.items() if s == slot), None)
 
     def start_wait(self, seq):
@@ -376,7 +389,8 @@ class RmmsRobot:
     def update_wait(self):
         """Gọi mỗi bước khi đang AT_STOP có chờ cảm biến. Trả True khi được phép đi tiếp."""
         w = self.wait
-        missing = [t for t in w["tasks"] if self.slot_full[self.task_slot[t]] != w["load"]]
+        # Lấy hàng: ngăn còn hàng cũ thì chưa tính là có hàng, người ở điểm lấy phải bỏ hàng cũ ra trước.
+        missing = [t for t in w["tasks"] if self.slot_full[self.task_slot[t]] != w["load"] or w["load"] and self.task_slot[t] in self.old_cargo]
         if w["phase"] == "CLOSING":
             w["left"] -= self.dt
             return w["left"] <= 0
@@ -513,7 +527,8 @@ class RmmsRobot:
             for k, nid in enumerate(nodes):
                 if out and out[-1][0] == nid:
                     continue
-                if not out and (nid == start or start is None and math.dist((self.x, self.y), self.map.xy[nid]) < 0.3):
+                # Đang đứng sẵn ở đó thì bỏ qua, trừ khi đó chính là điểm dừng.
+                if not out and k < len(nodes) - 1 and (nid == start or start is None and math.dist((self.x, self.y), self.map.xy[nid]) < 0.3):
                     continue
                 x, y = self.map.xy[nid]
                 out.append((nid, x, y, s.get("seq") if k == len(nodes) - 1 else None))
@@ -542,6 +557,7 @@ class RmmsRobot:
 
     def do(self, o, cmd):
         if cmd == "STOP":                               # DỪNG KHẨN (nút đỏ của Operator): đứng yên, GIỮ lệnh đang dở
+            self.held = o.get("by") == "OPERATOR" or (self.held and self.error == "OPERATOR_STOP")
             if self.error != "OPERATOR_STOP":
                 self.before_error = self.status if self.status != "ERROR" else self.before_error
                 self.status, self.error = "ERROR", "OPERATOR_STOP"
@@ -564,6 +580,14 @@ class RmmsRobot:
                 self.wait["button"] = True
             return
         if cmd == "RESUME":                             # bỏ dừng khẩn → chạy tiếp lệnh đang dở (không tự nhận lệnh mới)
+            if self.held and self.error == "OPERATOR_STOP" and o.get("by") != "OPERATOR":
+                self.obstacle_until = None              # hệ thống coi như hết vật cản, nhưng robot vẫn đứng chờ người
+                print(f"[{self.rid}] Đang dừng khẩn do Operator bấm, bỏ qua lệnh chạy tiếp tự động", flush=True)
+                return
+            if self.error == "OPERATOR_STOP" and self.obstacle_until is not None:   # vật cản trước lúc dừng khẩn vẫn còn đó
+                self.error = "OBSTACLE"
+                print(f"[{self.rid}] Hết dừng khẩn, còn vật cản: đứng chờ", flush=True)
+                return
             if self.error == "OBSTACLE":                # Operator cho chạy tiếp khi vật cản đã được dọn
                 self.status, self.error, self.obstacle_until = self.before_error or "IDLE", None, None
                 print(f"[{self.rid}] Operator cho chạy tiếp sau vật cản → {self.status}", flush=True)
@@ -589,6 +613,9 @@ class RmmsRobot:
                 self.drive.stop()
             self.mode = "ACTIVE"
             print(f"[{self.rid}] HOẠT ĐỘNG lại", flush=True)
+            if self.status == "IDLE" and not self.at_home():   # đang đứng giữa đường: về trạm, không chắn lối robot khác
+                self.force_charge = self.battery < IDLE_CHARGE_PCT
+                self.go_home()
             return
         if cmd == "INIT":                               # trạng thái đầu theo database; chỉ nhận một lần, khi chưa làm gì
             if not self.synced:
@@ -626,7 +653,7 @@ class RmmsRobot:
                 if self.status != "ERROR":
                     self.before_error = self.status
                 self.status, self.error = "ERROR", "OBSTACLE"
-                self.obstacle_until = self.robot.getTime() + sec if sec > 0 else None
+                self.obstacle_until = self.robot.getTime() + sec if sec > 0 else math.inf
                 self.drive.stop()
                 print(f"[{self.rid}] GIẢ LẬP: VẬT CẢN, đứng yên"
                       + (f", tự vượt sau {sec:.0f} s" if sec > 0 else ", chờ người dọn"), flush=True)
@@ -663,15 +690,24 @@ class RmmsRobot:
             print(f"[{self.rid}] Lệnh không có điểm nào", flush=True)
             return
         self.order_id, self.path, self.i, self.at_stop, self.wait = o.get("orderId"), path, 0, None, None
+        left = {i: self._slot_task(i) for i, full in self.slot_full.items() if full}
         self.task_slot = {c["taskId"]: int(c["slot"]) for c in o.get("compartments", []) if c.get("taskId")}
+        self.old_cargo = {i: t for i, t in left.items() if t is None or self.task_slot.get(t) != i}   # đúng việc, đúng ngăn thì khỏi lấy ra
         self.task_item = {c["taskId"]: c.get("item") for c in o.get("compartments", []) if c.get("taskId")}
         self.stop_info = {s.get("seq"): s for s in o.get("stops", [])}
         self.return_path = o.get("returnPath")
-        self.status, self.force_charge = "MOVING", False
+        self.force_charge = False
+        if self.error == "OPERATOR_STOP":              # đang dừng khẩn: giữ chuyến mới, đứng yên tới khi được cho chạy tiếp
+            self.before_error = "MOVING"
+        else:
+            self.status = "MOVING"
         self.synced = True                             # đã nhận việc thì không nhận INIT nữa
         kind = "path (backend tính đường)" if o.get("path") else "stops (robot tự tìm đường)"
         print(f"[{self.rid}] NHẬN LỆNH {self.order_id} kiểu {kind}: "
               + " → ".join(p[0] + (f"[dừng {p[3]}]" if p[3] is not None else "") for p in path), flush=True)
+
+    def at_home(self):
+        return math.dist((self.x, self.y), self.home_xy) < 0.5
 
     def go_home(self):
         node = self.home_node or self.map.nearest(*self.home_xy)
@@ -697,12 +733,18 @@ class RmmsRobot:
         self.battery = max(0.0, self.battery - BATTERY_PER_M * moved)
         if self.status == "ERROR":                       # đang sự cố → đứng yên chờ người (lệnh RECOVER)
             self.drive.stop()
-            if self.error == "OBSTACLE" and self.obstacle_until is not None and self.robot.getTime() >= self.obstacle_until:
-                print(f"[{self.rid}] Đã vượt vật cản → chạy tiếp", flush=True)
-                self.event({"type": "RECOVERED", "error": "OBSTACLE"})
-                self.status, self.error, self.obstacle_until = self.before_error or "IDLE", None, None
+            if self.obstacle_until is not None and self.robot.getTime() >= self.obstacle_until:
+                self.obstacle_until = None
+                self.event({"type": "RECOVERED", "error": "OBSTACLE"})   # đang dừng khẩn cũng báo, để backend đóng sự cố vật cản
+                if self.error == "OBSTACLE":
+                    self.status, self.error = self.before_error or "IDLE", None
+                print(f"[{self.rid}] Hết vật cản → {self.error or 'chạy tiếp'}", flush=True)
             return
         if self.check_battery():
+            return
+        if self.status == "IDLE" and self.battery < IDLE_CHARGE_PCT and self.synced and self.mode == "ACTIVE" and self.at_home():
+            self.status = "CHARGING"
+            print(f"[{self.rid}] Rảnh ở trạm, pin {self.battery:.0f}% → tự sạc", flush=True)
             return
         if self.status == "AT_STOP":
             self.drive.stop()
@@ -742,9 +784,12 @@ class RmmsRobot:
     def check_stuck(self, d):
         """THÊM (11/12): robot chỉ né bằng cảm biến, chỗ quá hẹp sẽ xoay mãi mà vẫn báo MOVING.
         Không tiến thêm STUCK_PROGRESS_M về điểm đang tới trong STUCK_S giây → dừng, báo ERROR/OBSTACLE
-        (backend mở sự cố "Vật cản trên đường"), STUCK_RETRY_S giây sau tự thử lại (RECOVERED, như FAULT OBSTACLE N)."""
+        (backend mở sự cố "Vật cản trên đường"), STUCK_RETRY_S giây sau tự thử lại (RECOVERED, như FAULT OBSTACLE N).
+        Thử lại rồi mà vẫn kẹt trên đường tới đúng điểm đó (vd robot hỏng đứng chắn cửa khoa) thì chờ người, không thử mãi."""
         now = self.robot.getTime()
         key = (self.order_id, self.i, self.status)
+        if self.stuck_at != key:
+            self.stuck_at = None
         s = self.stuck
         if s is None or s[0] != key or now - s[3] > 1.0:     # điểm mới / vừa dừng-chạy lại → đếm lại từ đầu
             self.stuck = [key, d, now, now]
@@ -758,10 +803,11 @@ class RmmsRobot:
         self.stuck = None
         self.before_error = self.status
         self.status, self.error = "ERROR", "OBSTACLE"
-        self.obstacle_until = now + STUCK_RETRY_S
+        again, self.stuck_at = self.stuck_at == key, key
+        self.obstacle_until = math.inf if again else now + STUCK_RETRY_S
         self.drive.stop()
         print(f"[{self.rid}] KẸT: {STUCK_S} s không tiến được về {self.path[self.i][0]} → báo vật cản, "
-              f"thử lại sau {STUCK_RETRY_S} s", flush=True)
+              + ("đã thử lại rồi nên chờ người" if again else f"thử lại sau {STUCK_RETRY_S} s"), flush=True)
         self.send_state()
         return True
 
@@ -810,6 +856,7 @@ class RmmsRobot:
             "atNodeId": self.path[self.i][0] if self.at_stop is not None and self.i < len(self.path) else None,
             "synced": self.synced,
             "error": self.error,                     # THÊM (24/11): mã sự cố khi status = ERROR, vd BATTERY_CRITICAL
+            "stoppedBy": "OPERATOR" if self.held and self.error == "OPERATOR_STOP" else None,   # dừng khẩn do người bấm (v1.4)
             # THÊM (22/11): trạng thái từng ngăn theo cảm biến + đang chờ gì ở điểm dừng
             "compartments": [{"slot": i, "occupied": self.slot_full[i], "taskId": self._slot_task(i)}
                              for i in sorted(self.slots)],

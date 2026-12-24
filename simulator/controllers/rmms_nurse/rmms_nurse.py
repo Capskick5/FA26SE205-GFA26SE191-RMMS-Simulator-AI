@@ -19,6 +19,9 @@ Nút bấm trên robot (A2): lấy hàng xong y tá bấm nút để robot đi n
     python tools/send_order.py nurse button random     # quên 1/5 (mặc định)
 
 Điểm RETURN (hàng giao hụt mang về điểm lấy): y tá luôn lấy hàng ra, kể cả việc đang trong danh sách vắng.
+
+Hàng còn sót: robot không còn chuyến mà trong ngăn còn hàng (đã có người giao tay, chuyến bị huỷ) thì 15 giây sau có người tới lấy ra.
+Robot tới điểm lấy của chuyến mới mà ngăn còn hàng cũ thì người ở đó bỏ hàng cũ ra rồi mới đặt hàng mới.
 """
 import json
 import os
@@ -61,6 +64,7 @@ if os.environ.get("RMMS_LOG"):
 
 DELAY_S = (2.0, 5.0)              # y tá mất 2–5 giây mới tới đặt/lấy hàng
 BUTTON_S = 1.5                    # lấy hàng xong 1.5 s thì bấm nút
+LEFT_S = 15.0                     # robot không còn chuyến mà còn hàng: 15 s sau có người tới lấy ra
 FORGET = 0.2                      # cứ 5 lần quên bấm 1 lần (simBtn của mock)
 ITEM_COLOR = {"TH": "0.9 0.25 0.25", "VT": "0.95 0.6 0.15", "MAU": "0.6 0.3 0.85"}
 
@@ -77,6 +81,7 @@ class Nurse:
         self.items = {}              # (robotId, ngăn) → (nút hộp hàng, vị trí ngăn trên thân robot)
         self.button = "random"       # random | always | never
         self.presses = []            # [(lúc_bấm, robotId)]
+        self.left = {}               # robotId → lúc có người tới lấy hàng còn sót
         self.client = None
         self.rng = random.Random(42)
         data = json.load(open(os.path.join(ROOT, "map", f"{FLOOR}.json"), encoding="utf-8"))
@@ -116,11 +121,15 @@ class Nurse:
         rid, kind = topic.split("/")[2], topic.split("/")[3]
         if kind == "order" and "stops" in msg:
             self.orders[rid] = msg
+            self.left.pop(rid, None)                      # có chuyến mới: người ở điểm lấy lo hàng cũ
         elif kind == "command" and "addStop" in msg:      # điểm RETURN thêm vào lệnh đang chạy
             order = self.orders.get(rid)
             if order and order.get("orderId") == msg.get("orderId") \
                     and all(s.get("seq") != msg["addStop"].get("seq") for s in order["stops"]):
                 order["stops"].append(msg["addStop"])
+        elif kind == "state" and msg.get("orderId") is None:
+            if any(r == rid for r, _ in self.items):
+                self.left.setdefault(rid, self.sv.getTime() + LEFT_S)
         elif kind == "state" and msg.get("status") == "AT_STOP" and msg.get("atStopSeq") is not None:
             order = self.orders.get(rid)
             if not order or order.get("orderId") != msg.get("orderId"):
@@ -146,6 +155,9 @@ class Nurse:
                 print(f"[Y TÁ] (vắng) KHÔNG {'đặt' if load else 'lấy'} {tid} ở ngăn {c['slot']} của {rid}", flush=True)
                 continue
             if load:
+                if self.take_item(rid, int(c["slot"]), "hàng cũ"):
+                    self.todo.append((self.sv.getTime() + 1.0, rid, {**stop, "taskIds": [tid]}, order))   # cảm biến phải kịp thấy ngăn trống
+                    continue
                 self.put_item(rid, int(c["slot"]), c)
             else:
                 taken = self.take_item(rid, int(c["slot"]), tid) or taken
@@ -216,6 +228,10 @@ class Nurse:
             for job in [j for j in self.presses if j[0] <= now]:
                 self.presses.remove(job)
                 self.press(job[1])
+            for rid in [r for r, at in self.left.items() if at <= now]:
+                del self.left[rid]
+                for _, slot in [key for key in self.items if key[0] == rid]:
+                    self.take_item(rid, slot, "hàng còn sót")
             self.follow()
 
 
