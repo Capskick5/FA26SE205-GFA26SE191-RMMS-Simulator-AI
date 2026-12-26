@@ -273,6 +273,20 @@ class Blocked(RobotCase):
         self.play(script)
         self.assertEqual(1, sum(e["type"] == "RECOVERED" for e in self.events()))
 
+    def test_dang_cho_nguoi_ma_bi_dung_khan_thi_mot_lan_chay_tiep_la_du(self):
+        def script():
+            self.order()
+            yield from self.seconds(3)
+            self.web.blocked = True
+            yield from self.until(lambda: self.bot.obstacle_until == math.inf, 160, "kẹt lần hai, chờ người")
+            self.send(command="STOP", commandId="stop", by="OPERATOR")
+            yield from self.until(lambda: self.bot.error == "OPERATOR_STOP", 1, "dừng khẩn")
+            self.web.blocked = False
+            self.send(command="RESUME", commandId="resume", by="OPERATOR")
+            yield from self.until(lambda: self.bot.at_stop == 1, 60, "chạy tiếp tới kho thuốc")
+
+        self.play(script)
+
 
 class SelfCharge(RobotCase):
     """Rảnh ở trạm mà pin thấp thì tự sạc: backend không giao chuyến dài hơn pin, nên robot không được đứng yên với pin thấp."""

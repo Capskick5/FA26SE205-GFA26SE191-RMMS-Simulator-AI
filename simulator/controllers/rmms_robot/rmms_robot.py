@@ -584,6 +584,9 @@ class RmmsRobot:
                 self.obstacle_until = None              # hệ thống coi như hết vật cản, nhưng robot vẫn đứng chờ người
                 print(f"[{self.rid}] Đang dừng khẩn do Operator bấm, bỏ qua lệnh chạy tiếp tự động", flush=True)
                 return
+            if self.error == "OPERATOR_STOP" and self.obstacle_until == math.inf and o.get("by") == "OPERATOR":
+                self.obstacle_until = None              # đang chờ người gỡ vật cản: người bấm chạy tiếp là đường đã thông
+                self.event({"type": "RECOVERED", "error": "OBSTACLE"})
             if self.error == "OPERATOR_STOP" and self.obstacle_until is not None:   # vật cản trước lúc dừng khẩn vẫn còn đó
                 self.error = "OBSTACLE"
                 print(f"[{self.rid}] Hết dừng khẩn, còn vật cản: đứng chờ", flush=True)

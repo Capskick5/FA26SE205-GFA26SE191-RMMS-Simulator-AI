@@ -158,7 +158,8 @@ Trống → `STOP_DONE by: SENSOR`; hết giờ → `STOP_DONE by: TIMER` (hàng
 Backend gửi các lệnh trên trên topic `command` với `commandId` (v0.7); robot xử lý giống trên `order`. Sự cố dùng: A1 "Cho robot đi tiếp"
 và A5 "Đi với phần đã có" → `CONFIRM`; A1 "Chờ thêm 2 phút" → `EXTEND 120`; A5 "Chờ thêm" → `EXTEND 60`; `/dev/scenarios` B5 →
 `FAULT OFFLINE 60`, B6 → `FAULT BATTERY 15`, B6 pin 8% → `FAULT BATTERY 8`. Robot báo lỗi, không còn đường → `STOP`; cho chạy tiếp → `RESUME`.
-Vật cản: robot đã tự đứng nên backend không gửi `STOP`; Operator cho chạy tiếp → `RESUME` (robot xoá `OBSTACLE`).
+Vật cản: robot đã tự đứng nên backend không gửi `STOP`; Operator bấm "Đường đã thông" → `RESUME` `by: OPERATOR` (robot xoá `OBSTACLE`).
+Robot đang chờ người gỡ vật cản mà bị dừng khẩn: một `RESUME` của Operator gỡ cả hai, robot gửi `RECOVERED {error: OBSTACLE}` rồi chạy tiếp.
 
 ## 1d. Bên nào đếm giờ (v0.8)
 
