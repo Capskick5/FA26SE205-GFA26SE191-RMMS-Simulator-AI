@@ -57,7 +57,7 @@ World Webots sinh từ bản đồ đang phát hành trên backend (`simulator/t
 
 | Phần | Cần | Đã chạy thử với |
 |---|---|---|
-| AI Scheduler | Python 3.11 trở lên, không cần gói nào thêm | 3.14.6 (Windows 11); CI dùng 3.13 (Ubuntu) |
+| AI Scheduler | Python 3.9 trở lên, không cần gói nào thêm | 3.14.6 (Windows 11); CI chạy 3.9 và 3.13 (Ubuntu) |
 | Robot | Webots R2023b trở lên, `pip install paho-mqtt pillow` | Webots R2025a và R2027a, paho-mqtt 2.2.0, Pillow 13.0.0 |
 | Broker | Mosquitto, cổng 1883 | 2.1.4 |
 
