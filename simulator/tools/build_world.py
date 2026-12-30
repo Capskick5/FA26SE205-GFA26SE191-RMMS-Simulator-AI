@@ -22,6 +22,7 @@ TEXTURES = os.path.join(ROOT, "worlds", "textures")
 WALL_H, WALL_T = 1.2, 0.15
 WHEEL_R, TRACK = 0.08, 0.42
 BODY, BODY_Z = (0.5, 0.36, 0.14), 0.08
+LAMP_Z, LAMP_R = 2.6, 0.75           # đèn trạng thái trên cột, cao hơn tường nên nhìn từ xa vẫn thấy robot
 PORT_GAP = 1.8                       # khoảng cách giữa các cổng của một trạm sạc (m)
 
 KIND_COLOR = {"PHARMACY": (0.80, 0.89, 1.00), "STORAGE": (0.82, 0.95, 0.84), "SPECIMEN": (0.92, 0.86, 1.00),
@@ -196,6 +197,23 @@ def robot_top(rtype, color, slots):
             pose((-0.05, 0, top + 0.05), cyl(0.10, 0.14, (0.85, 0.95, 0.97)))]
 
 
+def beacon(color, top):
+    """Cột đèn: mũi nhọn màu theo loại xe chỉ xuống robot, quả cầu trên cùng là LED trạng thái.
+    Chỉ có hình, không boundingObject: không đụng tường, cảm biến không thấy, xe không nặng thêm."""
+    tip, base = top + 0.75, LAMP_Z - LAMP_R * 0.6
+    cone = (f"Shape {{ appearance {appearance(color, rough=0.5, emissive=[c * 0.25 for c in color])} "
+            f"geometry Cone {{ height {f(base - tip)} bottomRadius {f(LAMP_R * 0.7)} }} }}")
+    return [pose((-0.24, 0, (top + LAMP_Z) / 2), cyl(LAMP_Z - top, 0.015, (0.35, 0.35, 0.35))),
+            pose((-0.24, 0, (tip + base) / 2), cone, (1, 0, 0, math.pi)),
+            f"""LED {{
+      translation -0.24 0 {f(LAMP_Z)}
+      children [ Shape {{ appearance PBRAppearance {{ baseColor 0.08 0.08 0.08 roughness 0.6 metalness 0 emissiveColor 0 0 0 }}
+                 geometry Sphere {{ radius {f(LAMP_R)} subdivision 3 }} }} ]
+      name "status_led"
+      color [ 0 1 0, 0 0.45 1, 1 0.8 0, 1 0 0, 1 1 1 ]
+    }}"""]
+
+
 def robot_node(robot, rtype_cfg, x, y, yaw):
     rtype = robot["type"]
     color = TYPE_COLOR.get(rtype, (0.5, 0.5, 0.5))
@@ -212,13 +230,7 @@ def robot_node(robot, rtype_cfg, x, y, yaw):
         distance_sensor("ds_diag_right", BODY[0] / 2, -BODY[1] / 2 + 0.01, -0.70),
         distance_sensor("ds_left", 0.15, BODY[1] / 2 + 0.01, 1.5708),
         distance_sensor("ds_right", 0.15, -BODY[1] / 2 - 0.01, -1.5708),
-        f"""LED {{
-      translation -0.2 0.12 {f(top + 0.04)}
-      children [ Shape {{ appearance PBRAppearance {{ baseColor 0.9 0.9 0.9 roughness 0.3 metalness 0 emissiveColor 0 0 0 }}
-                 geometry Sphere {{ radius 0.04 subdivision 2 }} }} ]
-      name "status_led"
-      color [ 0 1 0, 0 0.45 1, 1 0.8 0, 1 0 0, 1 1 1 ]
-    }}""",
+        *beacon(color, top),
         'GPS { name "gps" }',
         'Compass { name "compass" }',
         wheel("left", TRACK / 2), wheel("right", -TRACK / 2),

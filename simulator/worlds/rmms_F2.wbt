@@ -558,10 +558,12 @@ DEF MED_01 Robot {
     DistanceSensor { translation 0.25 -0.17 0.08 rotation 0 0 1 -0.7 name "ds_diag_right" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
     DistanceSensor { translation 0.15 0.19 0.08 rotation 0 0 1 1.5708 name "ds_left" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
     DistanceSensor { translation 0.15 -0.19 0.08 rotation 0 0 1 -1.5708 name "ds_right" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
+    Pose { translation -0.24 0 1.375 children [ Shape { appearance PBRAppearance { baseColor 0.35 0.35 0.35 roughness 0.7 metalness 0 } geometry Cylinder { height 2.45 radius 0.015 } } ] }
+    Pose { translation -0.24 0 1.525 rotation 1 0 0 3.1416 children [ Shape { appearance PBRAppearance { baseColor 0.15 0.45 0.9 roughness 0.5 metalness 0 emissiveColor 0.0375 0.1125 0.225 } geometry Cone { height 1.25 bottomRadius 0.525 } } ] }
     LED {
-      translation -0.2 0.12 0.19
-      children [ Shape { appearance PBRAppearance { baseColor 0.9 0.9 0.9 roughness 0.3 metalness 0 emissiveColor 0 0 0 }
-                 geometry Sphere { radius 0.04 subdivision 2 } } ]
+      translation -0.24 0 2.6
+      children [ Shape { appearance PBRAppearance { baseColor 0.08 0.08 0.08 roughness 0.6 metalness 0 emissiveColor 0 0 0 }
+                 geometry Sphere { radius 0.75 subdivision 3 } } ]
       name "status_led"
       color [ 0 1 0, 0 0.45 1, 1 0.8 0, 1 0 0, 1 1 1 ]
     }
@@ -645,10 +647,12 @@ DEF MED_02 Robot {
     DistanceSensor { translation 0.25 -0.17 0.08 rotation 0 0 1 -0.7 name "ds_diag_right" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
     DistanceSensor { translation 0.15 0.19 0.08 rotation 0 0 1 1.5708 name "ds_left" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
     DistanceSensor { translation 0.15 -0.19 0.08 rotation 0 0 1 -1.5708 name "ds_right" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
+    Pose { translation -0.24 0 1.375 children [ Shape { appearance PBRAppearance { baseColor 0.35 0.35 0.35 roughness 0.7 metalness 0 } geometry Cylinder { height 2.45 radius 0.015 } } ] }
+    Pose { translation -0.24 0 1.525 rotation 1 0 0 3.1416 children [ Shape { appearance PBRAppearance { baseColor 0.15 0.45 0.9 roughness 0.5 metalness 0 emissiveColor 0.0375 0.1125 0.225 } geometry Cone { height 1.25 bottomRadius 0.525 } } ] }
     LED {
-      translation -0.2 0.12 0.19
-      children [ Shape { appearance PBRAppearance { baseColor 0.9 0.9 0.9 roughness 0.3 metalness 0 emissiveColor 0 0 0 }
-                 geometry Sphere { radius 0.04 subdivision 2 } } ]
+      translation -0.24 0 2.6
+      children [ Shape { appearance PBRAppearance { baseColor 0.08 0.08 0.08 roughness 0.6 metalness 0 emissiveColor 0 0 0 }
+                 geometry Sphere { radius 0.75 subdivision 3 } } ]
       name "status_led"
       color [ 0 1 0, 0 0.45 1, 1 0.8 0, 1 0 0, 1 1 1 ]
     }
@@ -731,10 +735,12 @@ DEF SUP_01 Robot {
     DistanceSensor { translation 0.25 -0.17 0.08 rotation 0 0 1 -0.7 name "ds_diag_right" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
     DistanceSensor { translation 0.15 0.19 0.08 rotation 0 0 1 1.5708 name "ds_left" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
     DistanceSensor { translation 0.15 -0.19 0.08 rotation 0 0 1 -1.5708 name "ds_right" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
+    Pose { translation -0.24 0 1.375 children [ Shape { appearance PBRAppearance { baseColor 0.35 0.35 0.35 roughness 0.7 metalness 0 } geometry Cylinder { height 2.45 radius 0.015 } } ] }
+    Pose { translation -0.24 0 1.525 rotation 1 0 0 3.1416 children [ Shape { appearance PBRAppearance { baseColor 0.15 0.65 0.35 roughness 0.5 metalness 0 emissiveColor 0.0375 0.1625 0.0875 } geometry Cone { height 1.25 bottomRadius 0.525 } } ] }
     LED {
-      translation -0.2 0.12 0.19
-      children [ Shape { appearance PBRAppearance { baseColor 0.9 0.9 0.9 roughness 0.3 metalness 0 emissiveColor 0 0 0 }
-                 geometry Sphere { radius 0.04 subdivision 2 } } ]
+      translation -0.24 0 2.6
+      children [ Shape { appearance PBRAppearance { baseColor 0.08 0.08 0.08 roughness 0.6 metalness 0 emissiveColor 0 0 0 }
+                 geometry Sphere { radius 0.75 subdivision 3 } } ]
       name "status_led"
       color [ 0 1 0, 0 0.45 1, 1 0.8 0, 1 0 0, 1 1 1 ]
     }
@@ -805,10 +811,12 @@ DEF WASTE_01 Robot {
     DistanceSensor { translation 0.25 -0.17 0.08 rotation 0 0 1 -0.7 name "ds_diag_right" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
     DistanceSensor { translation 0.15 0.19 0.08 rotation 0 0 1 1.5708 name "ds_left" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
     DistanceSensor { translation 0.15 -0.19 0.08 rotation 0 0 1 -1.5708 name "ds_right" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
+    Pose { translation -0.24 0 1.375 children [ Shape { appearance PBRAppearance { baseColor 0.35 0.35 0.35 roughness 0.7 metalness 0 } geometry Cylinder { height 2.45 radius 0.015 } } ] }
+    Pose { translation -0.24 0 1.525 rotation 1 0 0 3.1416 children [ Shape { appearance PBRAppearance { baseColor 0.55 0.42 0.28 roughness 0.5 metalness 0 emissiveColor 0.1375 0.105 0.07 } geometry Cone { height 1.25 bottomRadius 0.525 } } ] }
     LED {
-      translation -0.2 0.12 0.19
-      children [ Shape { appearance PBRAppearance { baseColor 0.9 0.9 0.9 roughness 0.3 metalness 0 emissiveColor 0 0 0 }
-                 geometry Sphere { radius 0.04 subdivision 2 } } ]
+      translation -0.24 0 2.6
+      children [ Shape { appearance PBRAppearance { baseColor 0.08 0.08 0.08 roughness 0.6 metalness 0 emissiveColor 0 0 0 }
+                 geometry Sphere { radius 0.75 subdivision 3 } } ]
       name "status_led"
       color [ 0 1 0, 0 0.45 1, 1 0.8 0, 1 0 0, 1 1 1 ]
     }
@@ -879,10 +887,12 @@ DEF CLEAN_01 Robot {
     DistanceSensor { translation 0.25 -0.17 0.08 rotation 0 0 1 -0.7 name "ds_diag_right" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
     DistanceSensor { translation 0.15 0.19 0.08 rotation 0 0 1 1.5708 name "ds_left" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
     DistanceSensor { translation 0.15 -0.19 0.08 rotation 0 0 1 -1.5708 name "ds_right" lookupTable [ 0 0 0, 2 2 0 ] type "generic" }
+    Pose { translation -0.24 0 1.375 children [ Shape { appearance PBRAppearance { baseColor 0.35 0.35 0.35 roughness 0.7 metalness 0 } geometry Cylinder { height 2.45 radius 0.015 } } ] }
+    Pose { translation -0.24 0 1.525 rotation 1 0 0 3.1416 children [ Shape { appearance PBRAppearance { baseColor 0.1 0.65 0.7 roughness 0.5 metalness 0 emissiveColor 0.025 0.1625 0.175 } geometry Cone { height 1.25 bottomRadius 0.525 } } ] }
     LED {
-      translation -0.2 0.12 0.19
-      children [ Shape { appearance PBRAppearance { baseColor 0.9 0.9 0.9 roughness 0.3 metalness 0 emissiveColor 0 0 0 }
-                 geometry Sphere { radius 0.04 subdivision 2 } } ]
+      translation -0.24 0 2.6
+      children [ Shape { appearance PBRAppearance { baseColor 0.08 0.08 0.08 roughness 0.6 metalness 0 emissiveColor 0 0 0 }
+                 geometry Sphere { radius 0.75 subdivision 3 } } ]
       name "status_led"
       color [ 0 1 0, 0 0.45 1, 1 0.8 0, 1 0 0, 1 1 1 ]
     }
