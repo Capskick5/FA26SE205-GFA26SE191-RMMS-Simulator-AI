@@ -99,9 +99,8 @@ def call_ai(url, req):
 
 
 def fallback_bm04(req):
-    """Luật dự phòng khi AI lỗi (BR-15): ưu tiên cao trước, mỗi robot rảnh nhận đúng 1 việc cùng loại, mỗi chuyến 1 việc."""
-    weight = {"URGENT": 6, "HIGH": 3, "NORMAL": 1}
-    order = sorted(req["tasks"], key=lambda t: (-weight.get(t["priority"], 1), t["deadline"]))
+    """Luật dự phòng khi AI lỗi (BR-15): việc khẩn trước, mỗi robot rảnh nhận đúng 1 việc cùng loại, mỗi chuyến 1 việc."""
+    order = sorted(req["tasks"], key=lambda t: (t["priority"] != "URGENT", t["deadline"]))
     free = {r["robotId"]: r for r in req["robots"] if r["battery"] >= 20}
     plans, left = [], []
     for t in order:

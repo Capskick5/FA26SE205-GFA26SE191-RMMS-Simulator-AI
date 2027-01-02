@@ -84,11 +84,11 @@ class Rules(unittest.TestCase):
 
 
 class EngineRules(unittest.TestCase):
-    """Cách chấm của frontend (engine.js): trọng số 6/3/1, GRACE 60 s, so 2 tầng, về nhà, việc chờ có giờ giao ước."""
+    """Cách chấm của frontend (engine.js): trọng số 6/1, GRACE 60 s, so 2 tầng, về nhà, việc chờ có giờ giao ước."""
 
     def test_mac_dinh_giong_frontend(self):
         from planner import DEFAULTS
-        self.assertEqual(DEFAULTS["priorityWeight"], {"URGENT": 6.0, "HIGH": 3.0, "NORMAL": 1.0})
+        self.assertEqual(DEFAULTS["priorityWeight"], {"URGENT": 6.0, "NORMAL": 1.0})
         self.assertEqual((DEFAULTS["graceSeconds"], DEFAULTS["beta"], DEFAULTS["serviceSeconds"]), (60.0, 0.005, 60.0))
         self.assertTrue(DEFAULTS["onePickupPerTrip"])
 
@@ -97,11 +97,11 @@ class EngineRules(unittest.TestCase):
         self.assertTrue(Cost(0.0, 1000.0).better(Cost(0.01, 0.0)))   # bớt trễ quan trọng hơn mọi quãng đường
         self.assertTrue(Cost(1.0, 5.0).better(Cost(1.0, 6.0)))
         self.assertFalse(Cost(1.0, 5.0).better(Cost(1.0, 5.0)))
-        self.assertTrue(Cost(9.0, 9.0, urgent_left=0).better(Cost(0.0, 0.0, urgent_left=1)))   # khẩn đi trước, rồi mới tới trễ
+        self.assertTrue(Cost(9.0, 9.0, must_left=0).better(Cost(0.0, 0.0, must_left=1)))   # khẩn đi trước, rồi mới tới trễ
 
     def test_grace_va_trong_so(self):
         # giao ở E lúc 40 s (đi) + 30 s (lấy) + 30 s (giao) = 100 s; hạn 0 s + GRACE 60 s → trễ 40 s
-        for prio, weight in (("NORMAL", 1), ("HIGH", 3), ("URGENT", 6)):
+        for prio, weight in (("NORMAL", 1), ("URGENT", 6)):
             out = run([bot("R1")], [task("T1", "A", "E", 0, prio=prio)], serviceSeconds=30)
             self.assertAlmostEqual(out["score"]["final"]["late"], weight * 40 / 60, places=3)
         out = run([bot("R1")], [task("T1", "A", "B", 0)], serviceSeconds=0)   # giao lúc 10 s < 60 s → kịp
@@ -121,7 +121,7 @@ class EngineRules(unittest.TestCase):
         from planner import Planner
         rng = random.Random(4)
         for _ in range(40):
-            tasks = [task(f"T{i}", "A", rng.choice("BCDE"), rng.randint(20, 120), prio=rng.choice(["URGENT", "HIGH", "NORMAL"]))
+            tasks = [task(f"T{i}", "A", rng.choice("BCDE"), rng.randint(20, 120), prio=rng.choice(["URGENT", "NORMAL", "NORMAL"]))
                      for i in range(rng.randint(2, 4))]
             req = {"now": NOW, "robots": [bot("R1")], "tasks": tasks, "distances": DIST, "config": {"serviceSeconds": 5}}
             out, p = plan(req), Planner(req)
@@ -167,7 +167,7 @@ class UrgentFirst(unittest.TestCase):
         rng = random.Random(9)
         for k in range(100):
             slots = rng.choice([1, 2, 4])
-            tasks = [{**task(f"T{i}", "A", rng.choice("BCDE"), rng.randint(20, 400), prio=rng.choice(["URGENT", "HIGH", "NORMAL"])),
+            tasks = [{**task(f"T{i}", "A", rng.choice("BCDE"), rng.randint(20, 400), prio=rng.choice(["URGENT", "NORMAL", "NORMAL"])),
                       **({"deadline": None} if rng.random() < 0.5 else {})} for i in range(rng.randint(3, 9))]
             out = run([bot("R1", slots=slots)], tasks, serviceSeconds=5)
             n = sum(t["priority"] == "URGENT" for t in tasks)
@@ -177,10 +177,110 @@ class UrgentFirst(unittest.TestCase):
 
 class Replace(unittest.TestCase):
     def test_viec_dang_cho_len_xe_thay_viec_it_gap_hon(self):
-        # xe 1 ngăn. Bản nháp xếp CAO sau vì không ghi hạn, xe đã có THUONG; giao CAO trước rẻ hơn (trọng số 3) mà THUONG vẫn kịp.
-        out = run([bot("R1", slots=1)], [task("THUONG", "A", "E", 900), {**task("CAO", "A", "E", 0, prio="HIGH"), "deadline": None}])
-        self.assertEqual(owner(out, "CAO"), "R1")
+        # xe 1 ngăn. Bản nháp xếp GAN sau vì không ghi hạn, xe đã có XA; giao GAN trước thì cả hai tới sớm hơn mà XA vẫn kịp.
+        out = run([bot("R1", slots=1)], [task("XA", "A", "E", 900), {**task("GAN", "A", "B", 0), "deadline": None}])
+        self.assertEqual(owner(out, "GAN"), "R1")
         self.assertEqual(out["meta"]["replace"], 1)
+
+
+def at(sec):
+    return f"2026-11-21T08:{sec // 60:02d}:{sec % 60:02d}Z"
+
+
+def hen(tid, dropoff, due, earliest, **kw):
+    """Đơn hẹn giờ: có hàng ở khoa lúc `due`, không giao trước `earliest` (giây từ NOW)."""
+    return {**task(tid, "A", dropoff, due, **kw), "earliest": at(earliest)}
+
+
+def no_due(tid, dropoff, **kw):
+    return {**task(tid, "A", dropoff, 0, **kw), "deadline": None}
+
+
+class Appointment(unittest.TestCase):
+    """Đơn hẹn giờ: tới loanh quanh giờ hẹn, trước đó robot cứ làm việc khác nếu còn kịp quay về."""
+
+    def test_chua_toi_gio_thi_cho(self):
+        out = run([bot("R1")], [hen("HEN", "C", 600, 500)])
+        self.assertEqual(out["plans"], [])
+        self.assertIn("chưa tới giờ hẹn", out["unassigned"][0]["reason"])
+        self.assertEqual((out["explain"][0]["etaSec"], out["explain"][0]["lateSec"]), (500, 0))     # ước giao đúng lúc mở khung
+
+    def test_toi_gio_thi_di(self):
+        out = run([bot("R1")], [hen("HEN", "C", 100, 20)])      # A→C mất 20 giây: vừa đúng lúc mở khung
+        self.assertEqual((owner(out, "HEN"), out["explain"][0]["etaSec"]), ("R1", 20))
+
+    def test_viec_khac_chen_vao_truoc_gio_hen(self):
+        out = run([bot("R1")], [hen("HEN", "E", 420, 300), no_due("X", "E")])
+        self.assertEqual(out["plans"][0]["taskIds"], ["X"])
+        self.assertEqual([e["lateSec"] for e in out["explain"]], [0, 0])
+
+    def test_khong_nhan_viec_lam_tre_gio_hen(self):
+        # chở X trước thì 80 giây mới về tới nhà, HEN tới nơi lúc 120 giây, trễ hẹn 100 giây → X đợi
+        tasks = [hen("HEN", "E", 100, 50), no_due("X", "E")]
+        out = run([bot("R1")], tasks, graceSeconds=0)
+        self.assertEqual((out["plans"], out["score"]["lateTasks"]), ([], 0))
+        self.assertEqual(run([bot("R1"), bot("R2")], tasks, graceSeconds=0)["plans"][0]["taskIds"], ["X"])   # còn xe khác thì X đi luôn
+
+    def test_chi_don_khan_duoc_lam_tre_don_hen(self):
+        out = run([bot("R1")], [hen("HEN", "E", 100, 50), no_due("KHAN", "E", prio="URGENT")], graceSeconds=0)
+        self.assertEqual(out["plans"][0]["taskIds"], ["KHAN"])
+        self.assertEqual({e["taskId"]: e["lateSec"] for e in out["explain"]}, {"KHAN": 0, "HEN": 20})    # báo trước là trễ 20 giây
+
+    def test_gom_don_cung_gio_hen(self):
+        out = run([bot("R1")], [hen(f"H{i}", d, 300, 20) for i, d in enumerate("CDE")], graceSeconds=60)
+        self.assertEqual(out["plans"][0]["taskIds"], ["H0", "H1", "H2"])
+
+
+class Continuous(unittest.TestCase):
+    """Luồng liền mạch: xếp trước cho robot sắp về, xe rảnh thì đi, Operator chọn robot nào thì đúng robot đó."""
+
+    def test_robot_sap_ve_duoc_xep_truoc(self):
+        out = run([{**bot("R1"), "availableAt": at(30)}], [no_due("X", "B")])
+        self.assertEqual((owner(out, "X"), out["explain"][0]["etaSec"], out["plans"][0]["finishInSec"]), ("R1", 40, 50))
+        self.assertEqual(owner(run([{**bot("R1"), "availableAt": at(30)}, bot("R2")], [no_due("X", "B")]), "X"), "R2")
+
+    def test_xe_ranh_thi_di_du_xe_khac_sap_ve(self):
+        # trước đây AI để R1 đứng không, chờ R9 rảnh sau 5 giây, vì việc chờ không bị tính mét
+        out = plan({"now": NOW, "robots": [bot("R1")], "busyRobots": [{**bot("R9"), "availableAt": at(5)}],
+                    "tasks": [no_due("X", "E")], "distances": DIST, "config": {"serviceSeconds": 0}})
+        self.assertEqual(owner(out, "X"), "R1")
+
+    def test_operator_chon_robot(self):
+        robots = [bot("R1"), {**bot("R2"), "availableAt": at(20)}]
+        self.assertEqual(owner(run(robots, [{**no_due("X", "B"), "robotId": "R2"}]), "X"), "R2")
+        self.assertEqual(owner(run(robots, [{**no_due("X", "B"), "robotId": "HONG"}]), "X"), "R1")      # robot đã chọn không còn: xe khác chở
+        out = plan({"now": NOW, "robots": [bot("R1")], "busyRobots": [{**bot("R2"), "availableAt": at(90)}],
+                    "tasks": [{**no_due("X", "B"), "robotId": "R2"}], "distances": DIST, "config": {"serviceSeconds": 0}})
+        self.assertEqual((out["plans"], out["unassigned"][0]["reason"], out["explain"][0]["etaSec"]), ([], "chờ R2 (Operator đã chọn)", 100))
+
+    def test_don_operator_chon_di_truoc_don_thuong(self):
+        out = run([bot("R1", slots=1)], [no_due("GAN", "B"), {**no_due("CHON", "E"), "robotId": "R1"}])
+        self.assertEqual(out["plans"][0]["taskIds"], ["CHON"])
+        out = run([bot("R1", slots=1)], [no_due("KHAN", "B", prio="URGENT"), {**no_due("CHON", "B"), "robotId": "R1"}])
+        self.assertEqual(out["plans"][0]["taskIds"], ["KHAN"])       # đơn khẩn vẫn trước
+
+    def test_200_bo_ngau_nhien_giu_dung_luat(self):
+        rng = random.Random(27)
+        for k in range(200):
+            robots = [{**bot(f"R{i}", slots=rng.choice([1, 2, 4])), **({"availableAt": at(rng.randint(1, 90))} if rng.random() < .5 else {})}
+                      for i in range(rng.randint(1, 3))]
+            tasks = []
+            for i in range(rng.randint(1, 9)):
+                due, kind = rng.randint(30, 600), rng.random()
+                t = hen(f"T{i}", rng.choice("BCDE"), due, max(0, due - 60)) if kind < .5 else no_due(f"T{i}", rng.choice("BCDE"), prio=rng.choice(["URGENT", "NORMAL"]))
+                tasks.append({**t, **({"robotId": rng.choice(robots)["robotId"]} if rng.random() < .2 else {})})
+            out = run(robots, tasks, serviceSeconds=5)
+            by, eta = {t["taskId"]: t for t in tasks}, {e["taskId"]: e["etaSec"] for e in out["explain"]}
+            self.assertEqual(sorted(eta), sorted(by), k)                                              # việc nào cũng có giờ dự kiến
+            for p in out["plans"]:
+                for tid in p["taskIds"]:
+                    self.assertIn(by[tid].get("robotId", p["robotId"]), (p["robotId"],), k)
+                    if "earliest" in by[tid]:
+                        self.assertGreaterEqual(at(eta[tid]), by[tid]["earliest"], k)
+            ready = {r["robotId"] for r in robots if "availableAt" not in r} - {p["robotId"] for p in out["plans"]}
+            left = {u["taskId"] for u in out["unassigned"]}
+            if ready and not any("earliest" in t for t in tasks):                                     # không có đơn hẹn: còn xe rảnh thì không việc nào phải chờ
+                self.assertFalse([t for t in left if "robotId" not in by[t]], k)
 
 
 class Queue(unittest.TestCase):

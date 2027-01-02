@@ -186,7 +186,7 @@ def random_req(rng, n_robots=(1, 4), n_tasks=(0, 8)):
                      speed=rng.choice([0.5, 0.7, 1.0]))
               for i in range(rng.randint(*n_robots))]
     tasks = [mk_task(f"T{i:02d}", rng.choice(nodes), rng.choice(nodes), rng.randint(-60, 400),
-                     prio=rng.choice(["URGENT", "NORMAL", "HIGH"]), type_=rng.choice(types),
+                     prio=rng.choice(["URGENT", "NORMAL", "NORMAL"]), type_=rng.choice(types),
                      slots=rng.choice([1, 1, 1, 2]))
              for i in range(rng.randint(*n_tasks))]
     cfg = {"serviceSeconds": rng.choice([0, 5, 30]), "onePickupPerTrip": rng.random() < 0.3,
@@ -425,13 +425,13 @@ class EdgeCases(unittest.TestCase):
         self.assertEqual({e["taskId"]: e["priority"] for e in out["explain"]},
                          {"T1": "LOW", "T2": "URGENT", "T3": "NORMAL"})
 
-    def test_uu_tien_high_duoc_giao_truoc_normal(self):
+    def test_khan_duoc_giao_truoc_thuong(self):
         req = mk_req([mk_bot("R1", slots=1)],
-                     [mk_task("NOR", "A", "D", 40), mk_task("HI", "A", "D", 40, prio="HIGH")], serviceSeconds=5)
+                     [mk_task("NOR", "A", "D", 40), mk_task("KHAN", "A", "D", 40, prio="URGENT")], serviceSeconds=5)
         out = plan(req)
         check_invariants(self, req, out)
         eta = {e["taskId"]: e["etaSec"] for e in out["explain"]}
-        self.assertLess(eta["HI"], eta["NOR"])
+        self.assertLess(eta["KHAN"], eta["NOR"])
 
     def test_thieu_khoang_cach_toi_diem_giao(self):
         req = mk_req([mk_bot("R1")], [mk_task("T1", "A", "ZZZ"), mk_task("T2", "A", "B")])
@@ -492,10 +492,10 @@ class EdgeCases(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan(mk_req([mk_bot("R1")], [mk_task("T1", "A", "B")], speedFactor=0))
 
-    def test_high_khong_ghi_han(self):
-        out = plan(mk_req([mk_bot("R1")], [mk_task("H", "A", "B", None, prio="HIGH")]))
+    def test_khan_khong_ghi_han(self):
+        out = plan(mk_req([mk_bot("R1")], [mk_task("K", "A", "B", None, prio="URGENT")]))
         self.assertIsNone(out["explain"][0]["deadlineInSec"])
-        self.assertIn("(cao)", out["explain"][0]["text"])
+        self.assertIn("(khẩn)", out["explain"][0]["text"])
         self.assertIn("không có hạn", out["explain"][0]["text"])
 
 
@@ -517,6 +517,18 @@ class Performance(unittest.TestCase):
             plan(big_req(seed))
             worst = max(worst, time.perf_counter() - t0)
         self.assertLess(worst, 2.0, f"chậm nhất {worst:.2f}s")
+
+
+# ================================================================== 10b một ngày điều phối liên tục
+class WholeDay(unittest.TestCase):
+    def test_moi_don_deu_toi_noi_va_don_hen_khong_tre(self):
+        """Một ngày ít đơn của benchmark_day.py: không đơn nào bị bỏ quên, đơn hẹn giờ không tới trễ quá khung."""
+        import benchmark_day
+        got = benchmark_day.day((0, 4, 900, benchmark_day.by_ai))
+        self.assertEqual(len(got["booked"]) + len(got["normal"]) + len(got["urgent"]), got["orders"])
+        self.assertEqual(len(got["booked"]), 16)
+        self.assertLessEqual(max(got["booked"]), benchmark_day.LATE)
+        self.assertGreater(min(got["booked"]), -benchmark_day.EARLY - 300)   # xe chạy nhanh hơn ước tính thì sớm thêm được vài phút
 
 
 # ================================================================== 11 HTTP server

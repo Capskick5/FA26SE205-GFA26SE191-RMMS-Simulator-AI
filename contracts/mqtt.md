@@ -354,8 +354,9 @@ kỳ. **Robot là chuẩn**, backend theo.
 Muốn robot về sạc ngay (đang đứng giữa hành lang, pin thấp) thì backend gửi `CHARGE` (v0.9); phiên sạc QUEUED, robot `CHARGING`
 trong database suốt đường về, `RETURNING` hay `IDLE` trước khi tới trạm không đóng phiên:
 - robot báo `CHARGING` khi database ghi robot rảnh → backend mở phiên sạc của hệ thống (không có người tạo), robot `CHARGING`, không
-  được xếp chuyến. Chuyến vừa xong mà robot về thẳng `CHARGING` thì phiên mở cùng lúc, không tự soạn kế hoạch cho robot này;
-- robot báo `IDLE` → phiên sạc COMPLETED, robot `AVAILABLE`, backend tự soạn kế hoạch nếu còn việc chờ.
+  đi chuyến mới cho tới khi sạc xong, nhưng hệ thống đã chọn sẵn chuyến kế cho nó. Chuyến vừa xong mà robot về thẳng `CHARGING` thì phiên
+  mở cùng lúc;
+- robot báo `IDLE` → phiên sạc COMPLETED, robot `AVAILABLE`, backend gửi `order` cho chuyến kế nếu còn việc chờ.
 
 ## 5. Còn phải chốt với backend
 

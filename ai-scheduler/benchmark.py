@@ -7,7 +7,7 @@ So 3 cách chia việc trên CÙNG một bộ việc + robot + bản đồ F2 th
   BM04  luật dự phòng BR-15: ưu tiên cao trước, mỗi robot rảnh 1 việc, việc còn lại chờ lượt sau
   LUẬT  bước 2 của AI (chia nháp): hạn sớm trước, nhét vào chỗ làm kế hoạch tốt nhất, có gom việc
   AI    bước 2 + bước 3 (sửa dần: chuyển / đổi chéo)
-Chấm như frontend: trọng số khẩn 6 / cao 3 / thường 1, GRACE 60 s, β 0.005; tốc độ thực 0.72, đứng 6 s mỗi điểm.
+Chấm như frontend: trọng số khẩn 6 / thường 1, GRACE 60 s, β 0.005; tốc độ thực 0.72, đứng 6 s mỗi điểm.
 Kịch bản có seed cố định → chạy lại ra đúng số cũ (hội đồng kiểm tra được).
 """
 import csv
@@ -39,7 +39,7 @@ def scenario(seed, graph):
         sup = r.random() < 0.3
         sec = r.randint(180, 720)
         tasks.append({"taskId": f"T{i:02d}", "robotType": "SUPPLY_CART" if sup else "MED_CART",
-                      "priority": r.choices(["URGENT", "HIGH", "NORMAL"], [25, 15, 60])[0],
+                      "priority": r.choices(["URGENT", "NORMAL"], [25, 75])[0],
                       "pickup": "F2-STORE" if sup else "F2-PHARM", "dropoff": r.choice(DEPTS),
                       "createdAt": NOW, "deadline": f"2026-11-21T08:{sec // 60:02d}:{sec % 60:02d}Z"})
     nodes = [x["node"] for x in ROBOTS] + [t["pickup"] for t in tasks] + [t["dropoff"] for t in tasks]

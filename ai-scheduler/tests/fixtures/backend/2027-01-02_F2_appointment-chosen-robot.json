@@ -1,0 +1,194 @@
+{
+ "now": "2027-01-01T18:36:18.5955834Z",
+ "config": {
+  "priorityWeight": {
+   "NORMAL": 1,
+   "URGENT": 6
+  },
+  "graceSeconds": 300,
+  "beta": 0.005,
+  "serviceSeconds": 60,
+  "minBattery": 20,
+  "onePickupPerTrip": true,
+  "pickupOneAtATime": false,
+  "speedFactor": 1,
+  "batteryPerMeter": 0.15,
+  "reserveBattery": 15
+ },
+ "robots": [
+  {
+   "robotId": "SUP-01",
+   "type": "SUPPLY_CART",
+   "node": "F2-CS-ST",
+   "speed": 0.7,
+   "slots": 3,
+   "battery": 95
+  },
+  {
+   "robotId": "MED-02",
+   "type": "MED_CART",
+   "node": "F2-CS-PH",
+   "speed": 1,
+   "slots": 4,
+   "battery": 95,
+   "availableAt": "2027-01-01T18:37:38.4097624Z"
+  }
+ ],
+ "busyRobots": [
+  {
+   "robotId": "WASTE-01",
+   "type": "WASTE_CART",
+   "node": "F2-CS-WS",
+   "speed": 0.7,
+   "slots": 0,
+   "battery": 77,
+   "availableAt": "2027-01-01T18:36:18.5955834Z"
+  },
+  {
+   "robotId": "CLEAN-01",
+   "type": "CLEAN_BOT",
+   "node": "F2-CLEAN",
+   "speed": 0.5,
+   "slots": 0,
+   "battery": 95,
+   "availableAt": "2027-01-01T18:36:18.5955834Z"
+  }
+ ],
+ "tasks": [
+  {
+   "taskId": "NV-1036",
+   "priority": "NORMAL",
+   "robotType": "MED_CART",
+   "pickup": "F2-PHARM",
+   "dropoff": "F2-ICU",
+   "slots": 1,
+   "deadline": "2027-01-01T19:35:32.9035Z"
+  },
+  {
+   "taskId": "NV-1035",
+   "priority": "NORMAL",
+   "robotType": "MED_CART",
+   "pickup": "F2-PHARM",
+   "dropoff": "F2-WARD-B",
+   "slots": 1,
+   "deadline": "2027-01-01T19:35:32.841527Z",
+   "robotId": "MED-02"
+  },
+  {
+   "taskId": "NV-1034",
+   "priority": "NORMAL",
+   "robotType": "MED_CART",
+   "pickup": "F2-PHARM",
+   "dropoff": "F2-RESP",
+   "slots": 1,
+   "deadline": "2027-01-01T19:20:00Z",
+   "earliest": "2027-01-01T19:10:00Z"
+  },
+  {
+   "taskId": "NV-1033",
+   "priority": "NORMAL",
+   "robotType": "MED_CART",
+   "pickup": "F2-PHARM",
+   "dropoff": "F2-PEDS",
+   "slots": 1,
+   "deadline": "2027-01-01T18:43:00Z"
+  },
+  {
+   "taskId": "NV-1021",
+   "priority": "NORMAL",
+   "robotType": "MED_CART",
+   "pickup": "F2-PHARM",
+   "dropoff": "F2-PEDS",
+   "slots": 1,
+   "deadline": "2027-01-01T19:06:00Z",
+   "earliest": "2027-01-01T18:56:00Z"
+  },
+  {
+   "taskId": "NV-1032",
+   "priority": "NORMAL",
+   "robotType": "SUPPLY_CART",
+   "pickup": "F2-STORE",
+   "dropoff": "F2-SURG",
+   "slots": 1,
+   "deadline": "2027-01-01T19:35:29.520778Z"
+  }
+ ],
+ "distances": {
+  "F2-CLEAN": {
+   "F2-CS-PH": 100.33,
+   "F2-CS-ST": 17.13,
+   "F2-CS-WS": 43.71,
+   "F2-ICU": 89,
+   "F2-PEDS": 24.5,
+   "F2-PHARM": 88.5,
+   "F2-RESP": 44,
+   "F2-STORE": 6.5,
+   "F2-SURG": 62,
+   "F2-WARD-B": 45.5
+  },
+  "F2-CS-PH": {
+   "F2-CS-ST": 110.07,
+   "F2-CS-WS": 113.64,
+   "F2-ICU": 17.93,
+   "F2-PEDS": 81.43,
+   "F2-PHARM": 11.83,
+   "F2-RESP": 85.93,
+   "F2-STORE": 99.43,
+   "F2-SURG": 67.93,
+   "F2-WARD-B": 60.43
+  },
+  "F2-CS-ST": {
+   "F2-CS-WS": 53.44,
+   "F2-ICU": 98.73,
+   "F2-PEDS": 34.23,
+   "F2-PHARM": 98.23,
+   "F2-RESP": 53.73,
+   "F2-STORE": 10.63,
+   "F2-SURG": 71.73,
+   "F2-WARD-B": 55.23
+  },
+  "F2-CS-WS": {
+   "F2-ICU": 102.31,
+   "F2-PEDS": 37.81,
+   "F2-PHARM": 101.81,
+   "F2-RESP": 33.31,
+   "F2-STORE": 42.81,
+   "F2-SURG": 51.31,
+   "F2-WARD-B": 58.81
+  },
+  "F2-ICU": {
+   "F2-PEDS": 70.1,
+   "F2-PHARM": 6.1,
+   "F2-RESP": 74.6,
+   "F2-STORE": 88.1,
+   "F2-SURG": 56.6,
+   "F2-WARD-B": 49.1
+  },
+  "F2-PEDS": {
+   "F2-PHARM": 69.6,
+   "F2-RESP": 38.1,
+   "F2-STORE": 23.6,
+   "F2-SURG": 55.1,
+   "F2-WARD-B": 26.6
+  },
+  "F2-PHARM": {
+   "F2-RESP": 74.1,
+   "F2-STORE": 87.6,
+   "F2-SURG": 56.1,
+   "F2-WARD-B": 48.6
+  },
+  "F2-RESP": {
+   "F2-STORE": 43.1,
+   "F2-SURG": 21.6,
+   "F2-WARD-B": 52.1
+  },
+  "F2-STORE": {
+   "F2-SURG": 61.1,
+   "F2-WARD-B": 44.6
+  },
+  "F2-SURG": {
+   "F2-WARD-B": 34.1
+  },
+  "F2-WARD-B": {}
+ }
+}

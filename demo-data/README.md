@@ -1,6 +1,6 @@
 # demo-data — file mẫu để chạy thử và demo RMMS
 
-Bộ file này kiểm lần cuối ngày 18/12/2026 trên backend có bản sửa D-14b. Mỗi file ghi trong tên kết quả phải ra:
+Bộ file này kiểm lần cuối ngày 02/01/2027 (nhiệm vụ, mẫu Excel v4) và 18/12/2026 (bản đồ). Mỗi file ghi trong tên kết quả phải ra:
 **DUNG** = được nhận, **CO-LOI** = có dòng đúng và dòng sai, **SAI** = bị từ chối.
 
 ## 1. Tầng 2–3: có sẵn trên mọi máy
@@ -32,7 +32,7 @@ python demo-data/tools/nap_tang_4_5.py        # hỏi mật khẩu Admin12345; t
 | File | Đăng nhập | Kết quả đã kiểm |
 |---|---|---|
 | T2_01_DUNG_3-dong | Operator1 | 3/3 đúng |
-| T2_02_CO-LOI_3-dung-5-sai | Operator1 | 3 đúng; 5 sai: khoa không có, mã hàng không có, số lượng 0, quá 600, khoa tầng 3 |
+| T2_02_CO-LOI_3-dung-7-sai | Operator1 | 3 đúng; 7 sai: khoa không có, mã hàng không có, số lượng 0, quá 600, khoa tầng 3, đơn Khẩn không ghi ai yêu cầu, mức Cao đã bỏ |
 | T2_03_SAI_quen-xoa-dong-vi-du | Operator1 | dòng ví dụ bị báo lỗi, dòng thật vẫn đi |
 | T2_04_SAI_mau-xet-nghiem-toi-khoa-dieu-tri | Operator1 | bị từ chối: mẫu xét nghiệm chỉ giao tới Phòng xét nghiệm (D-14b đã sửa) |
 | T2_05_DUNG_mau-xet-nghiem-toi-phong-xet-nghiem | Operator1 | 1/1 đúng: Phòng lấy máu → Phòng xét nghiệm |
@@ -53,4 +53,4 @@ python demo-data/tools/nap_tang_4_5.py        # hỏi mật khẩu Admin12345; t
 
 ## 5. Sinh lại bộ file
 Khi danh mục hoặc bản đồ đổi: backend đang chạy, tầng F4/F5 đã có, rồi
-`python demo-data/tools/tao_file_mau.py` (cần `pip install openpyxl`). Bản đồ Webots sinh lại bằng `python simulator/tools/sync_map.py F4 F5`.
+`python demo-data/tools/tao_file_mau.py` (cần `pip install openpyxl`; chỉ sinh file Excel thì thêm `--chi-nhiem-vu`). Bản đồ Webots sinh lại bằng `python simulator/tools/sync_map.py F4 F5`.
