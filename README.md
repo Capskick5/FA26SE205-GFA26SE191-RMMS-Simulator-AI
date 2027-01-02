@@ -110,6 +110,7 @@ python -m unittest discover -s ai-scheduler/tests -v
 python -m unittest discover -s simulator/tests -v
 python ai-scheduler/benchmark.py
 python ai-scheduler/benchmark_day.py
+python ai-scheduler/benchmark_best.py
 ```
 
 | File | Kiểm gì |
@@ -120,6 +121,7 @@ python ai-scheduler/benchmark_day.py
 | `simulator/tests/test_rmms_robot.py` | Robot mất mạng thì gửi bù, tự sạc. Không cần Webots hay Mosquitto |
 | `ai-scheduler/benchmark.py` | So AI với luật dự phòng và với bản nháp trên 200 kịch bản ngẫu nhiên, chạy lại ra đúng số cũ |
 | `ai-scheduler/benchmark_day.py` | Cả ngày 7:00–17:00 với điều phối liên tục: đơn hẹn giờ có bị trễ không, đơn thường và đơn khẩn chờ bao lâu, so với ai đặt trước đi trước |
+| `ai-scheduler/benchmark_best.py` | Kịch bản tới 9 việc thì thử hết mọi cách chia: AI ra đúng cách tốt nhất 117/122 lần (96%) |
 
 GitHub Actions chạy hai bộ test đầu mỗi lần push lên `main` và mỗi pull request (`.github/workflows/ci.yml`).
 

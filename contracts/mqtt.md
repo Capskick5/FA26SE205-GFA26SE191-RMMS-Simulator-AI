@@ -108,7 +108,8 @@ Toạ độ: mét, `x` hướng đông, `y` hướng bắc, gốc theo bản đ�
 - `commandId` (v0.9): mã dòng outbox; robot trả `COMMAND_DONE {command: "ORDER", commandId}` khi nhận. Gửi lại cùng `commandId`
   hoặc cùng `orderId` với chuyến đang chạy thì robot không chạy lại, chỉ trả lại `COMMAND_DONE`.
 - `path` (v1.0, chính thức): mọi điểm robot đi qua theo đường ngắn nhất backend tính trên bản đồ đã phát hành, **không đi qua
-  đoạn đang khoá**; bắt đầu ở trạm nhà, điểm dừng có `stopSeq` khớp `stops.seq`. Toạ độ theo mét, như `map/<tầng>.json`.
+  đoạn đang khoá**; bắt đầu ở trạm nhà. Robot đang đứng xa trạm (vừa được đưa về hoạt động giữa hành lang) thì bắt đầu ở một đầu của
+  đoạn hành lang nó đang đứng (02/01/2027). Điểm dừng có `stopSeq` khớp `stops.seq`. Toạ độ theo mét, như `map/<tầng>.json`.
 - `returnPath` (v1.0): đường từ điểm dừng cuối về trạm nhà. Robot dùng khi xong điểm cuối mà đang đứng ở điểm đầu của `returnPath`
   (sai lệch < 0,5 m); nếu không (vd sau `SKIP`) thì tự tìm đường về.
 - Không có `path` (backend không tìm được đường, hoặc lệnh cũ): robot tự tìm đường trên `map/<tầng>.json`. Backend không phát chuyến
@@ -170,7 +171,7 @@ Robot đang chờ người gỡ vật cản mà bị dừng khẩn: một `RESUM
 | A2: tự đi sau 15 giây khi không ai bấm nút (`departSec`) | **Robot** | Backend ghi thông báo khi `STOP_DONE` có `button: false` |
 | A5: hết giờ xếp hàng ở điểm lấy (`timeoutSec` của `PICKUP`) | **Robot** | Backend tạo sự cố khi nhận `PICKUP_SHORT`; không có hạn chờ Operator |
 | `RETURN`: chờ dỡ hàng 60 giây | **Robot** | — |
-| Mất kết nối 5 giây (B5, setting `Robot.HeartbeatTimeoutSeconds`) | **Backend**, theo giờ nhận `state` | Mosquitto last will chỉ báo sớm `OFFLINE`; sự cố vẫn chờ đủ 5 giây |
+| Mất kết nối 4 giây (B5, setting `Robot.HeartbeatTimeoutSeconds`) | **Backend**, theo giờ nhận `state` | Mosquitto last will chỉ báo sớm `OFFLINE`; sự cố vẫn chờ đủ 4 giây |
 | Mất broker (`BROKER_DOWN`) | **Backend** | Một sự cố cho cả hệ thống, không tạo `DISCONNECTED` từng robot |
 
 Backend không đếm lại các bộ đếm của robot: robot mất kết nối thì sự cố B5 tự lo; hết giờ ở điểm dừng chỉ tính khi robot báo.
@@ -181,7 +182,7 @@ Backend không đếm lại các bộ đếm của robot: robot mất kết nố
 |---|---|---|
 | **Pin ≤ 15%** khi đang làm việc | chạy tiếp | event `BATTERY_LOW` (1 lần) |
 | **Pin ≤ 10%** khi đang làm việc (hết pin giữa đường) | **dừng tại chỗ**, giữ hàng trong ngăn, chờ người | `status: ERROR`, `error: BATTERY_CRITICAL`; event `BATTERY_CRITICAL` có `x, y, cargo[{slot, taskId}]` |
-| **Mất mạng** | vẫn chạy lệnh đang có (robot tự hành), không báo về được; giữ lại mọi `event` (v1.3) | hết `state` → >5 s coi mất kết nối; ~15 s sau Mosquitto gửi `connection: OFFLINE`; có mạng lại → `ONLINE`, các `event` đã giữ, rồi `state` như bình thường |
+| **Mất mạng** | vẫn chạy lệnh đang có (robot tự hành), không báo về được; giữ lại mọi `event` (v1.3) | hết `state` → >4 s coi mất kết nối; ~15 s sau Mosquitto gửi `connection: OFFLINE`; có mạng lại → `ONLINE`, các `event` đã giữ, rồi `state` như bình thường |
 | **Bị chắn đường** | 60 giây không tiến thêm được 0,5 m về điểm kế thì dừng; 20 giây sau tự thử lại **một lần**, vẫn kẹt ở đúng chỗ đó thì đứng chờ người (v1.4) | `status: ERROR`, `error: OBSTACLE`; thử lại thì event `RECOVERED {error: OBSTACLE}`; chờ người thì cần `RESUME`, `RECOVER` hoặc `CANCEL` |
 
 Gợi ý backend: `BATTERY_CRITICAL` → tạo sự cố, Operator chọn **cứu tại chỗ** (gửi `RECOVER`) hoặc **chuyển việc cho robot khác**
@@ -237,7 +238,7 @@ Khi đang chờ ở điểm dừng: `"wait": { "stopSeq": 1, "expect": "LOAD", "
 Backend giữ tin mới nhất trong bộ nhớ và đẩy SignalR ngay. Database: một dòng `TelemetrySnapshots` khi `status` đổi, tối đa
 một dòng mỗi 30 giây mỗi robot, giữ 7 ngày; bảng `Robots` ghi khi đổi trạng thái hoặc kết nối, còn lại tối đa 30 giây một lần.
 Heartbeat tính theo giờ backend **nhận** tin. Tin có `ts` cũ hơn tin trước thì bỏ.
-**Quá 5 giây không nhận được `state` → coi robot mất kết nối** (NFR).
+**Quá 4 giây không nhận được `state` → coi robot mất kết nối.** Cộng thêm tối đa 1 giây tới lần kiểm kế tiếp, web báo trong 5 giây (NFR-02).
 
 **Toạ độ trên web:** `x_px = x × 10`, `y_px = (chiều cao bản đồ − y) × 10` (F2: cao 44 m). Ví dụ `F2-PHARM` (11,0; 25,8) → (110; 182).
 Chỉ backend đổi; robot luôn dùng mét.
@@ -306,7 +307,7 @@ Chỉ backend đổi; robot luôn dùng mét.
 | `BATTERY_CRITICAL` | sự cố hỏng B6C, robot ERROR; đóng cảnh báo B6 nếu có |
 | `state` sang `ERROR` với `error: OBSTACLE` | sự cố vật cản, robot tự thử 3 lần; `RECOVERED {error: OBSTACLE}` → lần thử kế thành công; đã hết 3 lần mà chưa cử ai thì sự cố tự đóng, robot chạy tiếp; cử người rồi thì `STOP` giữ robot lại (v1.4) |
 | `state` sang `ERROR` với mã khác (không phải `OPERATOR_STOP`, `BATTERY_CRITICAL`) | sự cố hỏng `FAULT` |
-| quá 5 giây không có `state` | sự cố `DISCONNECTED` (B5); tự đóng khi robot báo lại. Operator "Coi như robot hỏng" thì phải trả lời hàng đang ở đâu, vì tin cuối của robot có thể đã cũ (v1.3) |
+| quá 4 giây không có `state` | sự cố `DISCONNECTED` (B5); tự đóng khi robot báo lại. Operator "Coi như robot hỏng" thì phải trả lời hàng đang ở đâu, vì tin cuối của robot có thể đã cũ (v1.3) |
 | `COMMAND_DONE` | dòng outbox `commandId` của đúng robot → `DELIVERED` (mục 2e) |
 | `state` sang `IDLE`/`CHARGING` từ trạng thái khác (không riêng `RETURNING`: robot về tới trạm trong lúc mất mạng, v1.3) | chuyến COMPLETED nếu mọi điểm dừng đã xong; chỉ còn điểm `RETURN` chưa làm thì điểm đó SKIPPED. Sang `CHARGING` thì xem mục 4 |
 | robot báo rảnh (`IDLE`/`CHARGING`, `orderId: null`) quá 15 giây mà chuyến của nó còn mở (v1.3) | thiếu tin: đóng chuyến nếu mọi điểm dừng đã xong; không thì sự cố `FAULT`, Operator xem hàng còn trong ngăn rồi mới chọn cách xử lý. Chuyến mà `order` còn đang gửi thì chờ mục 2e |
